@@ -1048,17 +1048,21 @@ const makePdf=async fn=>{if(busy)return;busy=true;toast('Skapar PDF …');let st
 
 /* ritläge */
 let E=null,tool='l',code='F',sym='skymd',cur=null;
+/* snabbvalen: koderna sorteras efter hur ofta de har satts ut på den här enheten. Ordningen bestäms när ritläget öppnas, så knapparna står still medan man ritar */
+const kodN=(()=>{try{return JSON.parse(localStorage.getItem('kodfrekv'))||{}}catch{return{}}})();
+let kodO=Object.keys(C);
+const kodSort=()=>{kodO=Object.keys(C).map((c,i)=>[c,i]).sort((a,b)=>(kodN[b[0]]||0)-(kodN[a[0]]||0)||a[1]-b[1]).map(x=>x[0])};kodSort();
 const sv=$('#eds');
 const drawEd=()=>{sv.setAttribute('viewBox',`0 0 1000 ${E.h}`);sv.innerHTML=`<rect width="1000" height="${E.h}" fill="#fff"/>${E.bg}${E.marks.map(m=>mark(m,E.cell)).join('')}<g id="live"></g>`;
  $('#edp').innerHTML=segs();$('#tpen').setAttribute('aria-pressed',tool==='l');$('#tsud').setAttribute('aria-pressed',tool==='x');
- const x=$('#codes').scrollLeft;$('#codes').innerHTML=Object.keys(C).map(c=>`<button data-k="${c}" aria-pressed="${tool==='k'&&c===code}">${c}</button>`).join('');$('#codes').scrollLeft=x;
+ const x=$('#codes').scrollLeft;$('#codes').innerHTML=kodO.map(c=>`<button data-k="${c}" aria-pressed="${tool==='k'&&c===code}">${c}</button>`).join('');$('#codes').scrollLeft=x;
  $('#syms').innerHTML=Object.entries(SY).map(([s,t])=>`<button data-s="${s}" aria-label="${t}" aria-pressed="${tool==='s'&&s===sym}"><svg viewBox="0 0 34 22"><path d="${segm(symAt(s,3,2,28,18)).map(([a,b,x,y])=>`M${a} ${b}L${x} ${y}`).join('')}" fill="none" stroke="currentColor" stroke-width="2"${dashed({s})?' stroke-dasharray="4 3"':''}/></svg></button>`).join('');
  $('#chelp').textContent=tool==='s'?`${SY[sym][0].toUpperCase()+SY[sym].slice(1)}. Dra i bilden, eller tryck en gång för standardstorlek.`:tool==='k'?`${code}: ${C[code]}. Tryck i bilden där koden ska stå.`:tool==='x'?`Tryck på det som ska bort. Bara ${P[phase][0].toLowerCase()}ens markeringar går att sudda.`:'Rita med finger, mus eller penna. Välj en kod för att sätta ut den.'};
-const openEd=(title,marks,h,bg,cell)=>{E={marks,h,bg,cell};tool='l';$('#edt').textContent=title;$('#toast').hidden=true;drawEd();$('#ed').showModal()};
+const openEd=(title,marks,h,bg,cell)=>{E={marks,h,bg,cell};tool='l';kodSort();$('#codes').scrollLeft=0;$('#edt').textContent=title;$('#toast').hidden=true;drawEd();$('#ed').showModal()};
 const pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(sv.getScreenCTM().inverse());return[Math.round(Math.max(0,Math.min(1000,p.x))),Math.round(Math.max(0,Math.min(E.h,p.y)))]};
 const near=(m,[x,y])=>m.t==='s'?Math.min(...segm(m).map(([a,b,c,d])=>near({t:'l',pts:[[a,b],[c,d]]},[x,y]))):m.t==='k'?Math.hypot(m.x-x,m.y-y):Math.min(...m.pts.map((p,i)=>{const q=m.pts[i+1]||p,dx=q[0]-p[0],dy=q[1]-p[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/l)):0;return Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy)}));
 sv.onpointerdown=e=>{if(S.ark||cur||e.button||($('#ponly').checked&&e.pointerType!=='pen'))return;e.preventDefault();const p=pt(e);
- if(tool==='k'){E.marks.push({p:phase,t:'k',x:p[0],y:p[1],s:code});save();drawEd();return}
+ if(tool==='k'){E.marks.push({p:phase,t:'k',x:p[0],y:p[1],s:code});kodN[code]=(kodN[code]||0)+1;try{localStorage.setItem('kodfrekv',JSON.stringify(kodN))}catch{}save();drawEd();return}
  if(tool==='x'){let b=-1,d=E.cell?130:45;E.marks.forEach((m,i)=>{const n=near(m,p);if(m.p===phase&&n<d){d=n;b=i}});if(b>=0){E.marks.splice(b,1);save();drawEd()}return}
  try{sv.setPointerCapture(e.pointerId)}catch{}cur={id:e.pointerId,m:tool==='s'?{p:phase,t:'s',s:sym,pts:[p,p]}:{p:phase,t:'l',pts:[p]}}};
 sv.onpointermove=e=>{if(!cur||e.pointerId!==cur.id)return;if(cur.m.t==='s'){cur.m.pts[1]=pt(e);$('#live').innerHTML=mark(cur.m,E.cell);return}const ev=e.getCoalescedEvents?.()||[];for(const c of ev.length?ev:[e]){const p=pt(c),l=cur.m.pts.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])>=3)cur.m.pts.push(p)}$('#live').innerHTML=mark(cur.m,E.cell)};
