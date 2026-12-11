@@ -136,6 +136,7 @@ html:has(dialog[open]){overflow:hidden}
 .ver{border-top:1px solid var(--line);padding:12px 0}
 .inf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px;margin:14px 0}
 .box{border:1px solid var(--line);border-radius:6px;padding:14px;margin-top:16px}
+.brevf{background:#fff;color:#111;border:1px solid var(--line);border-radius:4px;padding:28px 32px;margin-top:10px;max-width:640px;font-size:15px;line-height:1.45;white-space:pre-line}.brevf h3{margin:24px 0 12px}.brevf p{margin:0 0 12px}
 .box td input{width:76px!important}
 .codes svg{display:block;width:34px;height:22px}
 .red{color:var(--warn);font-weight:600}
@@ -732,9 +733,9 @@ const vHem=()=>`${hemTip()}${inn?`<div class="box" style="margin:0 0 18px"><h3>$
 <div id="hl">${hl()}</div>
 ${M.length?`<div class="box" style="margin-top:30px"><h3>Säkerhetskopia</h3><p style="margin:6px 0 12px">Projekten och arkivet finns bara i den här webbläsaren på den här enheten. Rensas webbläsaren försvinner de. Spara därför en kopia i er vanliga projektmapp. ${kopiaD?'Senaste kopian gjordes '+kopiaD+'.':'<span class="red">Ingen kopia är sparad.</span>'}</p><button data-a="kopia">Spara alla projekt</button></div>`:''}`;
 // arkiverade projekt går att läsa och skapa PDF från, men inte ändra
-const TILL='bilaga protpdf copy kartbild close z- z+ prot pspara pkop aktiv tabort'.split(' ');
+const TILL='bilaga protpdf copy kartbild close z- z+ prot pspara pkop aktiv tabort forh forhx'.split(' ');
 const arkB=()=>S.ark?`<div class="warn row sp" style="margin:0 0 16px"><span>Arkiverat ${S.ark}. Du kan läsa och skapa PDF, men inte ändra.</span><button data-a="aktiv">Flytta till aktiva</button></div>`:'';
-const ro=()=>{const a=$('#app');a.classList.toggle('ro',!!S.ark);$('#ed').classList.toggle('ro',!!S.ark);if(S.ark)for(const e of a.querySelectorAll('button,input,select,textarea')){const d=e.dataset;if(!(e.id==='pobj'||d.z||d.o||d.p||d.f||d.c||d.ag||TILL.includes(d.a)))e.disabled=true}};
+const ro=()=>{const a=$('#app');a.classList.toggle('ro',!!S.ark);$('#ed').classList.toggle('ro',!!S.ark);if(S.ark)for(const e of a.querySelectorAll('button,input,select,textarea')){const d=e.dataset;if(!(e.id==='pobj'||e.id==='forhs'||d.z||d.o||d.p||d.f||d.c||d.ag||TILL.includes(d.a)))e.disabled=true}};
 
 /* åtgärdstabell */
 const TH=['Littra','Fastighet','Objektsadress','Vmax S','Vmax P','V10','Provtryckning','Besiktning','Mätning'];
@@ -747,7 +748,7 @@ const copy=async()=>{const r=rows(),tsv=[TH,...r].map(x=>x.join('\t')).join('\n'
 
 /* avisering: ägaren ligger i o.ag, tider och utskick per skede i o.av[0-2] */
 const AG0={fn:'',en:'',samma:false,gata:'',pnr:'',ort:'',tel:'',epost:'',fler:[]},AVS=[['ul','Uppdragsledare'],['epost','Uppdragsledarens e-post'],['tel','Uppdragsledarens telefon']];
-const vald=new Set();let agO=null,vant=null,avAlla=false,avSort='nr';const fy={d:'',s:'08:00',f:30,m:120};
+const vald=new Set();let agO=null,vant=null,forh=null,avAlla=false,avSort='nr';const fy={d:'',s:'08:00',f:30,m:120};
 const agv=o=>({...AG0,...o.ag}),avi=(o,k=phase)=>o.av?.[k]||{},mejl=s=>/^[^\s@<>",;?&]+@[^\s@<>",;?&]+\.[^\s@<>",;?&.]{2,}$/.test(String(s||'').trim());
 const agN=o=>[agv(o).fn,agv(o).en].map(x=>x.trim()).filter(Boolean).join(' ');
 const mott=o=>{const g=agv(o),n=agN(o);return[{namn:n,gata:g.samma?o.adr:g.gata,pnr:g.pnr,ort:g.ort,epost:g.epost},...g.fler.map(x=>({...x,namn:x.namn.trim()||n}))]};
@@ -775,7 +776,7 @@ Med vänlig hälsning
 {uppdragsledare}
 Videntes vibrations- och omgivningskontroll AB`;
 const brevM=k=>S.brev?.[k]??brevD(k),avsV=()=>({ul:'',epost:'',tel:'',man1:'',man2:'',...S.avs});
-const brevV=(o,k)=>{const a=avi(o,k),s=avsV();return{projekt:S.projekt.namn,beställare:S.projekt.best,omfattning:o.bes,datum:a.datum,start:a.start,slut:a.slut,provtryckning:o.prov==='ska utföras'?'Vid samma tillfälle provtrycks rökkanalen.':'',besiktningsmän:manT(o,k),uppdragsledare:s.ul,kontakt:[s.epost&&'e-post '+s.epost,s.tel&&'telefon '+s.tel].filter(Boolean).join(' eller ')}};
+const brevV=(o,k)=>{const a=avi(o,k),s=avsV();return{projekt:S.projekt.namn,beställare:S.projekt.best,omfattning:o.bes,datum:a.datum,start:a.start,slut:a.slut,provtryckning:o.prov==='ska utföras'?'Vid samma tillfälle provtrycks rökkanalen. Vänligen ställ fram stege till sotaren.':'',besiktningsmän:manT(o,k),uppdragsledare:s.ul,kontakt:[s.epost&&'e-post '+s.epost,s.tel&&'telefon '+s.tel].filter(Boolean).join(' eller ')}};
 // stycken som [text, fet], tomma stycken faller bort
 const brevT=(o,k)=>{const v=brevV(o,k);return brevM(k).split(/\n\s*\n/).map(s=>[s.replace(/\{([^{}]*)\}/g,(m,f)=>v[f]??m).trim(),s.includes('{datum}')]).filter(s=>s[0])};
 const brevR=(o,k)=>`${P[k][0]} ${o.fast}, ${o.adr}`,refN=o=>[S.projekt.nr,o.nr].filter(Boolean).join('-');
@@ -809,16 +810,24 @@ ${vant?`<div class="box"><p>${vant.typ==='brev'?`Brev till objekt ${esc(vant.nr)
 <div id="avp">${avPh()}</div>
 ${pjm?pjBox(true):''}
 <details${mp.some(x=>/uppdrag|besiktningsman/.test(x))?' open':''}><summary>Avsändare och besiktningsmän</summary><div class="inf" id="avsf">${manF()}</div></details>
-<details id="brevd"><summary>Brevtext för ${sk}</summary><p class="mut" style="margin:6px 0">Texten används i både brev och mejl. Fälten inom klammer fylls i för varje objekt. {provtryckning} blir en mening om provtryckning ska utföras, annars försvinner den.</p><textarea class="brevt" id="brevt" data-bt="1" aria-label="Brevtext">${esc(brevM(phase))}</textarea><button data-a="brevres" style="margin-top:8px">Återställ texten</button></details>
+<details id="brevd"><summary>Brevtext för ${sk}</summary><p class="mut" style="margin:6px 0">Texten används i både brev och mejl. Fälten inom klammer fylls i för varje objekt. {provtryckning} blir en text om provtryckning och stege till sotaren när provtryckning ska utföras, annars försvinner den.</p><textarea class="brevt" id="brevt" data-bt="1" aria-label="Brevtext">${esc(brevM(phase))}</textarea><button data-a="brevres" style="margin-top:8px">Återställ texten</button></details>
 <details id="fylld"${fy.o?' open':''}><summary>Fyll i tider för flera objekt</summary><p class="mut" style="margin:6px 0 0">Lika många objekt som besiktningsmän får samma starttid. Nästa omgång startar efter förskjutningen. Tiderna får överlappa. Objekten fördelas på besiktningsmännen i listans ordning, och du kan byta person i listan.</p><div class="inf">${fa('Datum','type="date" data-fy="d"',fy.d)}${fa('Första starttid','type="time" data-fy="s"',fy.s)}${fa('Antal besiktningsmän','type="number" min="1" max="20" data-fy="a"',antM())}${fa('Förskjutning av starttid (minuter)','type="number" min="5" max="600" data-fy="f"',fy.f)}${fa('Tid per objekt (minuter)','type="number" min="5" max="600" data-fy="m"',fy.m)}</div><button data-a="avfyll">Fyll i för markerade</button></details>
-<div class="row sp" style="margin-top:18px"><div class="row"><button class="pri" data-a="avbrev">Skapa brev för markerade (PDF)</button><button data-a="avmark">Markera som utskickade</button></div><div class="row">${dolda?`<label class="chk"><input type="checkbox" id="avalla"${avAlla?' checked':''}>Visa ${dolda} utan besiktning</label>`:''}<label class="row">Sortera <select id="avsort" style="width:auto"><option value="nr"${avSort==='nr'?' selected':''}>efter nummer</option><option value="tid"${avSort==='tid'?' selected':''}>efter tid</option><option value="man"${avSort==='man'?' selected':''}>efter besiktningsman</option></select></label></div></div>
+${forh?`<div class="box" id="forh">${forhI()}</div>`:''}
+<div class="row sp" style="margin-top:18px"><div class="row"><button data-a="forh">Förhandsgranska</button><button class="pri" data-a="avbrev">Skapa brev för markerade (PDF)</button><button data-a="avmark">Markera som utskickade</button></div><div class="row">${dolda?`<label class="chk"><input type="checkbox" id="avalla"${avAlla?' checked':''}>Visa ${dolda} utan besiktning</label>`:''}<label class="row">Sortera <select id="avsort" style="width:auto"><option value="nr"${avSort==='nr'?' selected':''}>efter nummer</option><option value="tid"${avSort==='tid'?' selected':''}>efter tid</option><option value="man"${avSort==='man'?' selected':''}>efter besiktningsman</option></select></label></div></div>
 ${l.length?`<div class="scroll"><table class="stack avt"><thead><tr><th><input type="checkbox" id="avsam" aria-label="Markera alla"${l.every(o=>vald.has(o.id))?' checked':''}></th>${H.slice(1).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${l.map(o=>`<tr>${[`<input type="checkbox" data-va="${o.id}" aria-label="Markera objekt ${esc(o.nr)}"${vald.has(o.id)?' checked':''}>`,`<b>${esc(o.nr)}</b> ${esc([o.fast,o.adr].filter(Boolean).join(', ')||'Adress saknas')}<div id="st-${o.id}">${avSt(o)}</div>`,`<div id="an-${o.id}">${agC(o)}</div>`,inp(o,'datum','date','Datum'),inp(o,'start','time','Starttid'),inp(o,'slut','time','Sluttid'),`<div class="ma" id="ma-${o.id}">${maC(o)}</div>`,`<div id="vi-${o.id}">${viC(o)}</div>`,inp(o,'nar','datetime-local','Utskickat')].map((v,i)=>`<td data-l="${H[i]||'Markera'}">${i===1?`<div>${v}</div>`:v}</td>`).join('')}</tr>${agO===o.id?agF(o):''}`).join('')}</tbody></table></div>`:'<p class="mut" style="margin-top:14px">Inga objekt ska besiktas.</p>'}`};
+// förhandsgranskning: samma text som brevet och mejlet, inget sparas eller skickas
+const forhI=()=>{const l=avL();let o=l.find(x=>x.id===forh);if(!o){o=l.find(x=>vald.has(x.id))||l[0];if(!o)return'';forh=o.id}
+ const k=kanal(o),m=[...avP(),...avM(o)],ad=x=>[x.namn,x.gata,[x.pnr,x.ort].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>');
+ return`<div class="row sp" style="align-items:end"><label class="fld" style="flex:1 1 260px;max-width:460px">Förhandsgranska utskicket till<select id="forhs">${l.map(x=>`<option value="${x.id}"${x===o?' selected':''}>${esc(x.nr)}, ${esc(agN(x)||x.adr||'ägare saknas')}</option>`).join('')}</select></label><button data-a="forhx">Stäng</button></div>
+${m.length?`<p class="warn">Saknas: ${esc(m.join(', '))}.</p>`:''}${felT(avi(o))?'<p class="warn">Sluttiden måste vara efter starttiden.</p>':''}
+<p class="mut" style="margin-top:8px">${k.mail.length?`Mejl till ${esc(k.mail.map(x=>x.epost).join(', '))}. Ämne: ${esc(brevR(o,phase)+' ('+refN(o)+')')}. Mejlet börjar med Hej! och har samma text som brevet.`:''}${k.mail.length&&k.brev.length?'<br>':''}${k.brev.length?`${k.brev.length>1?k.brev.length+' brev':'Brev'} med post. Datumet blir dagen du skapar brevet.`:''}</p>
+<div class="brevf"><div class="row sp" style="align-items:start"><div>${esc(refN(o))}<br>${today()}</div><div>${k.brev.length?ad(k.brev[0]):''}</div></div><h3>${esc(brevR(o,phase))}</h3>${brevT(o,phase).map(([t,b])=>`<p>${b?`<b>${esc(t)}</b>`:esc(t)}</p>`).join('')}</div>`};
 const avPh=()=>{const m=avP();return m.length?`<p class="warn">Fyll i innan du skapar utskick: ${esc(m.join(', '))}.</p>`:''};
-const avUpp=()=>{for(const o of avL()){const e=$('#st-'+o.id);if(e)e.innerHTML=avSt(o);const s=$('#ma-'+o.id);if(s&&!s.contains(document.activeElement))s.innerHTML=maC(o)}$('#avn').textContent=avN();$('#avp').innerHTML=avPh()};
+const avUpp=()=>{for(const o of avL()){const e=$('#st-'+o.id);if(e)e.innerHTML=avSt(o);const s=$('#ma-'+o.id);if(s&&!s.contains(document.activeElement))s.innerHTML=maC(o)}$('#avn').textContent=avN();$('#avp').innerHTML=avPh();const f=$('#forh');if(f&&!f.contains(document.activeElement))f.innerHTML=forhI()};
 const valda=()=>{const l=avL().filter(o=>vald.has(o.id));if(!l.length)toast('Markera objekt i listan först.');return l};
 // inget skickas till en ägare med luckor eller fel tid
 const avHinder=l=>{const p=avP();if(p.length){toast('Fyll först i: '+p.join(', ')+'.');return true}const f=l.filter(o=>avM(o).length||felT(avi(o)));if(f.length){toast(`Komplettera först objekt ${f.map(o=>o.nr).join(', ')}. Det som saknas står i listan.`);return true}return false};
-const brevPdf=async l=>{await lib();const d=new jspdf.jsPDF({compress:true}),lg=await logo();let n=0;for(const o of l)for(const m of kanal(o).brev){if(n++)d.addPage();d.addImage(lg,'JPEG',30,15,39,5.32,'lg');txt(d,[m.namn,m.gata,m.pnr+' '+m.ort].join('\n'),116,47,{s:10.5,w:75});txt(d,refN(o),30,47,{s:10.5});
+const brevPdf=async l=>{await lib();const d=new jspdf.jsPDF({compress:true}),lg=await logo();let n=0;for(const o of l)for(const m of kanal(o).brev){if(n++)d.addPage();d.addImage(lg,'JPEG',30,15,39,5.32,'lg');txt(d,[m.namn,m.gata,m.pnr+' '+m.ort].join('\n'),116,47,{s:10.5,w:75});txt(d,refN(o)+'\n'+today(),30,47,{s:10.5});
   let y=92;const rad=(t,b,s,h)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(s);d.setTextColor(...BL);for(const q of d.splitTextToSize(t,148)){if(y>272){d.addPage();y=30}d.text(q,30,y);y+=h}};
   rad(brevR(o,phase),1,14,6.5);y+=3;for(const[t,b]of brevT(o,phase)){rad(t,b,10.5,5.1);y+=3.4}}
  const s=d.getNumberOfPages();for(let i=1;i<=s;i++){d.setPage(i);txt(d,'VIDENTES AB    Grännavägen 22 C    561 34 Huskvarna    videntes.se    010 182 35 00',105,286,{s:8,c:GR,a:'center'})}
@@ -978,7 +987,7 @@ const lasIn=async t=>{let s;try{s=JSON.parse(t.replace(/^\uFEFF/,'').trim())}cat
  if(s?.alla&&Array.isArray(s.lista)&&s.lista.every(giltig)){let n=0;for(const x of s.lista.map(nor)){const m=M.find(y=>y.id===x.id);if(m&&m.andr>=x.andr)continue;await DB.put(x);n++}render();toast(`${n} projekt är inlästa.${s.lista.length-n?` ${s.lista.length-n} fanns redan i samma eller nyare version.`:''}`);return}
  if(!giltig(s)){toast('Filen är inte en projektfil från den här appen.');return}
  const d=s.andr,x=nor(s),m=M.find(y=>y.id===x.id)||(!s.id&&ptit(x)!=='Nytt projekt'&&M.find(y=>ptit(y)===ptit(x)));if(m){inn={s:x,m,d};render();scrollTo(0,0)}else{await DB.put(x);await oppna(x.id);toast(`${ptit(x)} är öppnat, ${x.objs.length} objekt.`)}};
-const ui0=()=>{vald.clear();agO=vant=null;avAlla=false;avSort='nr';fy.d='';fy.o=false;sel=po=mode=inn=hist=null;phase=0;pts=[];pjOpen=false;zoom=innerWidth<600?1.8:1;$('#toast').hidden=true;if($('#ed').open)$('#ed').close()};
+const ui0=()=>{vald.clear();agO=vant=forh=null;avAlla=false;avSort='nr';fy.d='';fy.o=false;sel=po=mode=inn=hist=null;phase=0;pts=[];pjOpen=false;zoom=innerWidth<600?1.8:1;$('#toast').hidden=true;if($('#ed').open)$('#ed').close()};
 const adress=x=>{try{history.pushState(null,'','#'+x)}catch{}};
 const oppna=async(id,oid,bak)=>{await flush();const s=await DB.get(id);if(!s){await A.hem();toast('Projektet finns inte kvar.');return}S=nor(s);ui0();tab='karta';if(get(oid))sel=oid;if(!bak)adress(id);render();scrollTo(0,0);$('.sheet')?.scrollTo(0,0)};
 const hem=async bak=>{if(mode==='sch'||mode==='ber'){S.work[mode]=S.work[mode].filter(l=>l.length>1);save()}await flush();M=await DB.all();S=blank();ui0();tab='hem';if(!bak)adress('');render();scrollTo(0,0)};
@@ -1017,6 +1026,7 @@ const A={
  async inja(){const{s,m}=inn,g=await DB.get(m.id);s.id=m.id;await DB.put(s);await oppna(s.id);toast(`${ptit(s)} är ersatt med filen.`,async()=>{clearTimeout(st);st=0;await DB.put(g);await oppna(g.id)})},
  async inkop(){const{s}=inn;s.id=uid();s.projekt.namn=(s.projekt.namn+' (kopia)').trim();await DB.put(s);await oppna(s.id)},
  async avbrev(){const l=valda();if(!l.length)return;const b=l.filter(o=>kanal(o).brev.length);if(!b.length){toast('De markerade objekten aviseras via e-post. Välj Öppna mejl i listan.');return}if(avHinder(b))return;const k=phase,n=S.id;if(await makePdf(()=>brevPdf(b))&&S.id===n){vant={typ:'brev',ids:b.map(o=>o.id),nr:b.map(o=>o.nr).join(', '),k};render()}},
+ forh(){const l=avL();if(!l.length)return;forh=(l.find(x=>vald.has(x.id))||l[0]).id;render();$('#forh').scrollIntoView({block:'nearest'})},forhx(){forh=null;render()},
  avmark(){const l=valda();if(!l.length)return;const f=l.filter(o=>!avi(o).datum||!avi(o).start||!avi(o).slut);if(f.length){toast(`Objekt ${f.map(o=>o.nr).join(', ')} saknar datum eller tid.`);return}utsk(l,phase)},
  avklar(){const v=vant;vant=null;utsk(v.ids.map(get).filter(Boolean),v.k,v.typ)},avinte(){vant=null;render()},
  avfyll(){const l=valda();if(!l.length)return;const m=Math.round(+fy.m),f=Math.round(+fy.f),n=antM(),om=Math.ceil(l.length/n);if(!fy.d||!fy.s||!(m>0)||!(f>0)){toast('Fyll i datum, första starttid, förskjutning och tid per objekt.');return}const[a,b]=fy.s.split(':').map(Number),t0=a*60+b,kl=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0'),sist=t0+(om-1)*f;if(sist+m>=1440){toast('Alla tider får inte plats samma dag. Markera färre objekt eller korta tiderna.');return}keep();l.forEach((o,i)=>{const s=t0+Math.floor(i/n)*f;Object.assign((o.av??={})[phase]??={},{datum:fy.d,start:kl(s),slut:kl(s+m),man:String(i%n+1)})});save();render();toast(`Tider är ifyllda för ${l.length} objekt. Sista starttid ${kl(sist)}.`,true)},
@@ -1040,7 +1050,7 @@ $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
  if(d.dr){keep();const p=prot();p.rooms=p.rooms.filter(r=>r.id!==d.dr);save();render();toast('Rummet är borttaget.',true)}};
 $('#app').oninput=e=>{const t=e.target,d=t.dataset;$('#toast').hidden=true;
  if(t.id==='sok'){sok=t.value;$('#hl').innerHTML=hl();return}
- if(t.id==='avalla'){avAlla=t.checked;return render()}if(t.id==='avsort'){avSort=t.value;return render()}if(t.id==='avsam'){for(const o of avL())t.checked?vald.add(o.id):vald.delete(o.id);return render()}
+ if(t.id==='forhs'){forh=t.value;$('#forh').innerHTML=forhI();return $('#forhs').focus()}if(t.id==='avalla'){avAlla=t.checked;return render()}if(t.id==='avsort'){avSort=t.value;return render()}if(t.id==='avsam'){for(const o of avL())t.checked?vald.add(o.id):vald.delete(o.id);return render()}
  if(d.va){t.checked?vald.add(d.va):vald.delete(d.va);$('#avsam').checked=avL().every(o=>vald.has(o.id));return}
  if(d.fy){fy.o=true;if(d.fy==='a'){S.avs={...S.avs,antal:t.value};save();$('#avsf').innerHTML=manF();return avUpp()}fy[d.fy]=t.value;return}
  if(d.v){const[id,f]=d.v.split(':'),o=get(id),a=(o.av??={})[phase]??={};a[f]=t.value;if(f==='nar'){a.sk=t.value?tidS(a):'';a.skm=t.value?manT(o):''}if(f==='via')$('#vi-'+id).innerHTML=viC(o);save();return avUpp()}
