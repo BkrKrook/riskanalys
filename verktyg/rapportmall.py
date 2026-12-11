@@ -37,10 +37,10 @@ def stada(root):
     for e in root.iter():
         for a in list(e.attrib):
             if '}rsid' in a or a.endswith('}paraId') or a.endswith('}textId'): del e.attrib[a]
-    # cnfStyle är Words egna tabellanteckningar och räknas om när filen öppnas. Tomma skuggningar gör ingenting
+    # cnfStyle är Words egna tabellanteckningar och räknas om när filen öppnas.
+    # Skuggningar med fill="auto" ska vara kvar: de tar bort den vita bakgrund som stilen Normal ger,
+    # annars blir tabellrubrikerna vita rutor med svart text.
     for e in list(root.iter(q('cnfStyle'))): e.getparent().remove(e)
-    for e in list(root.iter(q('shd'))):
-        if e.get(q('fill')) == 'auto' and e.get(q('val')) == 'clear': e.getparent().remove(e)
     # bokmärken för innehållsförteckningen skapas på nytt när Word uppdaterar fälten
     for t in ('bookmarkStart', 'bookmarkEnd'):
         for e in list((root.find(q('body')) if root.find(q('body')) is not None else root).iter(q(t))): e.getparent().remove(e)
