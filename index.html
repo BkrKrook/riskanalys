@@ -708,7 +708,9 @@ const warns=o=>{const w=[];
  if((o.sak||'bedömd')==='bedömd'&&F.und[o.und]?.[2]>18&&!Number.isNaN(calc(o).v))w.push(`Undergrunden är bedömd. Visar den sig vara grus eller sand sjunker V10 från ${rnd(calc(o).v)} till ${rnd(calc({...o,und:'grus'}).v)} mm/s.`);
  if(o.satt)w.push('Sättningsskador: sättningskontroll rekommenderas.');
  return w.map(x=>`<p class="warn">${esc(x)}</p>`).join('')};
-const form=o=>`<section class="sheet" aria-label="Objekt"><div class="row sp"><h2>Objekt <span id="onr">${esc(o.nr)}</span></h2><button data-a="close">Tillbaka</button></div>
+const MQ=matchMedia('(max-width:900px)'),smal=()=>MQ.matches;MQ.addEventListener?.('change',()=>{if(tab==='karta'&&sel)render()});
+const objRad=o=>`<div class="row" id="orad" style="margin-top:10px">${smal()?'':`<b>Objekt ${esc(o.nr)}:</b>`}<button data-a="flytta">Flytta objektsnumret</button>${o.mat!=='utförs ej'?`<button data-a="matp">Flytta mätpunkt</button>${o.mp?'<button data-a="matx">Mätpunkt vid numret</button>':''}`:''}</div>`;
+const form=o=>`<section class="sheet" aria-label="Objekt"><div class="row sp"><h2>Objekt <span id="onr">${esc(o.nr)}</span></h2><button data-a="close">Tillbaka</button></div>${smal()?objRad(o):''}
 ${distTxt(o)?`<p class="mut">Cirka ${distTxt(o)}</p>`:''}
 <div class="res" id="res">${resHtml(o)}</div><div id="warns">${warns(o)}</div>
 <div class="g2"><label class="fld">Nummer<input id="f-nr" data-k="nr" value="${esc(o.nr)}" autocomplete="off"></label><label class="fld">Fastighet<input id="f-fast" data-k="fast" value="${esc(o.fast)}" autocomplete="off"></label></div>
@@ -719,7 +721,7 @@ ${o.foto?`<img class="foto" src="${o.foto}" alt="Foto av objekt ${esc(o.nr)}">${
 <label class="chk"><input type="checkbox" id="f-satt" data-k="satt"${o.satt?' checked':''}>Befintliga sättningsskador (faktor 0,8)</label>
 <h3 style="margin:14px 0 8px">Åtgärder</h3><div class="g2">${['bes','prov','mat'].map(k=>opt(k,o)).join('')}</div>
 <label class="fld" style="margin-top:12px">Kommentar<textarea id="f-kom" data-k="kom" rows="3" maxlength="500">${esc(o.kom||'')}</textarea><small class="mut">Skrivs ut på objektets sida i Bilaga 1.</small></label>
-<div class="row" style="margin-top:18px"><button class="pri" data-a="prot">Öppna besiktning</button><button data-a="flytta">Flytta på kartan</button>${o.mat!=='utförs ej'?`<button data-a="matp">Flytta mätpunkt</button>${o.mp?'<button data-a="matx">Mätpunkt vid numret</button>':''}`:''}<button data-a="sub">Ny byggnad på fastigheten</button><button data-a="del">Ta bort objekt</button></div></section>`;
+<div class="row" style="margin-top:18px"><button class="pri" data-a="prot">Öppna besiktning</button><button data-a="sub">Ny byggnad på fastigheten</button><button data-a="del">Ta bort objekt</button></div></section>`;
 let inn=null,sok='';
 const pfil=()=>`<div class="box" id="pfil"><h3>Projektfil</h3><p class="mut" style="margin:6px 0 12px">Innehåller hela projektet med karta, foton, protokoll och ägaruppgifter. Skicka den till en kollega eller spara den som säkerhetskopia.</p><div class="row"><button data-a="pspara">Spara projektfil</button>${nosave?'<button data-a="pkop">Kopiera projektet</button>':''}</div>${autoB()}</div>`;
 const FSA=typeof showSaveFilePicker==='function'&&!/iP(ad|hone|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -735,7 +737,7 @@ const hint=()=>!mode?'':mode==='skala'?`<div class="hint row sp"><span>${pts.len
 const vKarta=()=>{const o=get(sel);return`<div class="two"><div>${pjBox(!S.projekt.nr||!S.projekt.sign||pjOpen)}${S.bg?mapBox():startBox()}</div>${o&&!mode?form(o):list()}</div>`};
 const startBox=()=>`<section class="box"><h2>Börja med en kartbild</h2><p style="margin:8px 0 14px">Ta en skärmbild av kartan över arbetsområdet. Skalstocken ska synas.</p><div class="row"><label class="file">Välj kartbild<input type="file" id="bgf" accept="image/*"></label></div></section>`;
 const mapBox=()=>`<div class="row"><button class="pri" data-a="ny">Nytt objekt</button><button data-a="rsch">Rita schakt</button><button data-a="rber">Rita bergschakt</button><button data-a="z-" aria-label="Zooma ut">−</button><button data-a="z+" aria-label="Zooma in">+</button></div>
-${hint()}<div class="map${mode?' aim':''}"></div>
+${get(sel)&&!mode&&!smal()?objRad(get(sel)):''}${hint()}<div class="map${mode?' aim':''}"></div>
 ${mpu()?`<div class="leg">${Object.entries(ZC).map(([z,[c,,t]])=>`<div><label><input type="checkbox" id="zon-${z}" data-z="${z}"${zones[z]?' checked':''}><span class="sw" style="border-color:${c}"></span>${t}</label><input type="number" id="rad-${z}" data-r="${z}" min="1" max="500" value="${rad()[z]}" aria-label="${t}, meter"> m</div>`).join('')}</div>`:'<p class="warn">Kartbilden saknar skala. Ange den för att få zoner och avstånd i meter.</p>'}
 <p class="mut" style="margin:6px 0 12px">Röd ring med kryss visar var vibrationer ska mätas.${S.bg?.m?` Kartan är cirka ${Math.round(S.bg.m*1000)} m bred.`:''}</p>
 <div class="row"><button data-a="kartbild">Spara kartan som bild</button><label class="file">Egen kartbild<input type="file" id="bgf" accept="image/*"></label><button data-a="skala">Ange skala</button><button data-a="rensa">Rensa ritade arbeten</button></div>${mpu()?vRisk():''}`;
@@ -1254,7 +1256,7 @@ $('#app').oninput=e=>{const t=e.target,d=t.dataset;$('#toast').hidden=true;
  if(t.id==='tsok'){const l=sokO(andra(),t.value);$('#tres').innerHTML=l.slice(0,8).map(trad).join('')||(nm(t.value)?'<p class="mut" style="margin-top:8px">Inga objekt matchar sökningen.</p>':'');return}
  if(d.pe){const o=get(d.pe);o.ag={...agv(o),epost:t.value};$('#pe-t').innerHTML=peT(o);return save()}
  if(d.koll){prot().koll=t.checked;$('#kvar').innerHTML=kvar();save()}
- if(d.k){const o=get(sel);o[d.k]=t.type==='checkbox'?t.checked:d.k==='nr'?t.value.trim():t.value;const open=$('#res details').open;$('#res').innerHTML=resHtml(o);$('#res details').open=open;$('#warns').innerHTML=warns(o);$('#onr').textContent=o.nr;if(d.k==='fast'||d.k==='adr')$('#tid').innerHTML=tidB(o);drawMap();save()}
+ if(d.k){const o=get(sel);o[d.k]=t.type==='checkbox'?t.checked:d.k==='nr'?t.value.trim():t.value;const open=$('#res details').open;$('#res').innerHTML=resHtml(o);$('#res details').open=open;$('#warns').innerHTML=warns(o);$('#onr').textContent=o.nr;if((d.k==='nr'||d.k==='mat')&&$('#orad'))$('#orad').outerHTML=objRad(o);if(d.k==='fast'||d.k==='adr')$('#tid').innerHTML=tidB(o);drawMap();save()}
  if(d.i){const p=prot();tick('i'+phase);((p.info??={})[phase]??={})[d.i]=t.type==='checkbox'?t.checked:d.i==='sign'?t.value.toUpperCase():t.value;$('#ph').innerHTML=phHtml();$('#kvar').innerHTML=kvar();save()}
  if(d.z){zones[d.z]=t.checked;drawMap()}
  if(d.r&&+t.value>0){S.rad={...rad(),[d.r]:Math.min(500,+t.value)};risk().ok=null;$('#rst').innerHTML=rst();drawMap();save()}
