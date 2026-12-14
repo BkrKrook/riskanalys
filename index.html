@@ -621,6 +621,8 @@ const idb=()=>dbp??=new Promise((ok,no)=>{try{const r=indexedDB.open('riskproto'
 let nosave=false,mem=null,M=[],kopiaD='',kopiaT='',auto=null,at=0;
 /* osparat: ändrat efter senaste projektfil (sparad) och senaste kopian av alla projekt (kopiaT) */
 const osaker=s=>!!s.andr&&s.andr>[s.sparad||'',kopiaT].sort().at(-1);
+/* version: samma text står i version.txt. Ändras vid varje publicering så att appen kan se att en nyare version finns */
+const VER='2026-12-14';$('#info').textContent+=' Version '+VER+'.';
 const INFO=$('#info').textContent,info=t=>{const i=$('#info');i.classList.toggle('stop',!!t);i.textContent=t||INFO};
 const rq=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const las=async f=>rq(f((await idb()).transaction('s').objectStore('s')));
@@ -1032,7 +1034,7 @@ const render=()=>{$('#proj').textContent=tab==='hem'?'Riskanalys och besiktning'
  const m=$('.map'),sx=m?.scrollLeft,sy=m?.scrollTop;$('#app').innerHTML=arkB()+(tab==='hem'?'':sparB())+{hem:vHem,avis:vAv,karta:vKarta,tabell:vTabell,rapport:vRap,besikt:vBes,ver:vVer}[tab]();badge();ro();
  if(tab==='karta'&&S.bg){drawMap();const w=$('.map');w.onclick=mapClick;w.onkeydown=e=>{const g=e.target.closest('.mk');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}};
   if(m){w.scrollLeft=sx;w.scrollTop=sy}else{const p=w.clientWidth*zoom/1000;w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;w.scrollTop=zoom>1?(MAR+S.bg.h)*p-w.clientHeight:MAR*p}}};
-const photo=async f=>{const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,1400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.82);return{src,h:Math.round(1000*c.height/c.width),kb:[f.size,Math.round(src.length*.75)]}}catch{toast('Bilden kunde inte läsas. Prova en JPG- eller PNG-bild.');return null}finally{URL.revokeObjectURL(u)}};
+const photo=async f=>{const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,1400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.82);c.width=c.height=0;return{src,h:Math.round(1000*c.height/c.width),kb:[f.size,Math.round(src.length*.75)]}}catch{toast('Bilden kunde inte läsas. Prova en JPG- eller PNG-bild.');return null}finally{URL.revokeObjectURL(u)}};
 
 /* skiss av fasadfoto: tunna grå blyertslinjer på vit botten så att anmärkningarna syns tydligt. Varje punkt delas med medelnivån runt den: platta ytor blir vita, även mörka fönster och gråa dagar, medan kanter, plåt och panel blir linjer. Svaga streck (till exempel putsens struktur) tas bort. Nivå 1 tar bort fler streck än nivå 2 */
 const SKV=[['1','Skiss'],['2','Skiss, fler detaljer'],['0','Foto']];
@@ -1044,7 +1046,7 @@ const skissa=(c,n)=>{const w=c.width,h=c.height,x=c.getContext('2d'),im=x.getIma
  const r=Math.max(1,Math.round(6*Math.max(w,h)/1400)),b=box(box(box(g,r),r),r),t=n===2?.1:.3;
  for(let i=0;i<N;i++){const v=Math.min(1,(g[i]+.05)/(b[i]+.05))**2,q=Math.max(0,(1-v-t)/(1-t));d[4*i]=d[4*i+1]=d[4*i+2]=Math.round(255*(1-.7*q));d[4*i+3]=255}
  x.putImageData(im,0,0);return c};
-const skiss=async(src,n)=>{try{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);return skissa(c,n).toDataURL('image/jpeg',.85)}catch(e){console.error(e);toast('Skissen kunde inte göras. Fotot används.');return null}};
+const skiss=async(src,n)=>{try{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);const u=skissa(c,n).toDataURL('image/jpeg',.85);c.width=c.height=0;return u}catch(e){console.error(e);toast(`Skissen kunde inte göras (${e.name||'fel'}). Fotot används.`);return null}};
 
 /* PDF */
 const PL=[54,34,61],BL=[15,15,15],GR=[95,85,100];
@@ -1294,7 +1296,7 @@ addEventListener('popstate',()=>{if(!$('#app').inert)rutt()});
 addEventListener('unhandledrejection',e=>{console.error(e.reason);toast('Något gick fel. Ladda om sidan och försök igen.')});
 // som webbsida: hemskärmsikon, arbete utan täckning och lagring som webbläsaren inte rensar
 const WEB=/^https?:$/.test(location.protocol),IOS=/iP(ad|hone|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;let tipBort=false;try{tipBort=!!localStorage.getItem('hemtips')}catch{}
-if(WEB){for(const[r,f]of[['manifest','manifest.webmanifest'],['apple-touch-icon','ikon-180.png'],['icon','ikon-192.png']]){const l=document.createElement('link');l.rel=r;l.href=f;document.head.append(l)}navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+if(WEB){for(const[r,f]of[['manifest','manifest.webmanifest'],['apple-touch-icon','ikon-180.png'],['icon','ikon-192.png']]){const l=document.createElement('link');l.rel=r;l.href=f;document.head.append(l)}navigator.serviceWorker?.register('sw.js').catch(()=>{});const nyV=async()=>{try{const v=(await (await fetch('version.txt',{cache:'no-store'})).text()).trim();if(/^[\w.-]{1,40}$/.test(v)&&v!==VER)toast('Det finns en ny version av appen.',async()=>{await flush();location.reload()},'Ladda om')}catch{}};setTimeout(nyV,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nyV()});navigator.storage?.persist?.().catch(()=>{})}
 render();$('#app').inert=true;
 (async()=>{try{await Promise.race([idb(),new Promise((_,no)=>setTimeout(()=>no(Error('lagring')),4000))])}catch{mem=new Map();nosave=true;info('Här kan inget sparas. Det du fyller i försvinner när du stänger sidan.');$('#stopp').showModal()}
  // projektet från versionen med bara ett projekt flyttas in, originalet ligger kvar som state2-kopia
