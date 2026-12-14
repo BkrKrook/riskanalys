@@ -622,7 +622,7 @@ let nosave=false,mem=null,M=[],kopiaD='',kopiaT='',auto=null,at=0;
 /* osparat: ändrat efter senaste projektfil (sparad) och senaste kopian av alla projekt (kopiaT) */
 const osaker=s=>!!s.andr&&s.andr>[s.sparad||'',kopiaT].sort().at(-1);
 /* version: samma text står i version.txt. Ändras vid varje publicering så att appen kan se att en nyare version finns */
-const VER='2026-12-14';$('#info').textContent+=' Version '+VER+'.';
+const VER='2026-12-14b';$('#info').textContent+=' Version '+VER+'.';
 const INFO=$('#info').textContent,info=t=>{const i=$('#info');i.classList.toggle('stop',!!t);i.textContent=t||INFO};
 const rq=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const las=async f=>rq(f((await idb()).transaction('s').objectStore('s')));
@@ -1104,10 +1104,9 @@ const protPdf=async()=>{await lib();const d=new jspdf.jsPDF({compress:true}),lg=
  ['* Då endast takruta markerats med noll innebär detta att hela rummet är utan anmärkning.','- Ytor och markeringar återges inte skalenligt. Sprickors längd och bredd är uppskattade.','- Utrymmen och ytor som markerats med ET och Dolt beaktas inte vid kommande besiktningar.','- Tork- och fogsprickor i trämaterial, intill lister och foder noteras normalt inte.','- Kärvande fönster och dörrar, knarr eller svikt i golv noteras normalt inte.','- Färgkoder: svart = förbesiktning, grön = mellanbesiktning, röd = efterbesiktning.'].forEach((t,i)=>txt(d,t,16,237+i*5.4,{s:9}));
  let bil=0;const hb=f=>{d.addPage();top();bil++;band(d,22,17,f?[[30,'Projektnummer',PJ.nr],[29,'Objektsnummer',o.nr],[28,'Datum',hi.datum||''],[22,'Klockslag',hi.tid||''],[33,'Väder',[hi.vader,hi.temp&&hi.temp+' °C'].filter(Boolean).join(', ')],[19,'Signatur',SG],[17,'Bilaga',bil]]:[[40,'Projektnummer',PJ.nr],[38,'Objektsnummer',o.nr],[38,'Datum',hi.datum||''],[34,'Signatur',SG],[28,'Bilaga',bil]])};
  p.fas.forEach((f,i)=>{if(i%8===0)hb(1);const j=i%8,k=Math.min(86,56*1000/f.h)/1000,w=1000*k,x=16+(j%2)*92+(86-w)/2,y=44+(j>>1)*60;d.addImage(f.src,'JPEG',x,y,w,f.h*k,f.id,'FAST');marksPdf(d,vis(f.marks),x,y,k,0)});
- const RW=[21,21,21,21,21,21,21,31],rb=[...new Set(p.rooms.map(r=>r.bet).filter(Boolean))].map(s=>s+' '+(rumB(s)||'?'));
+ const RW=[21,21,21,21,21,21,21,31];
  for(const sid of rumSidor(p)){hb(0);let x=16;['Rum',...SIDES.map(s=>s[1]),'Anmärkning'].forEach((t,j)=>{line(d);d.rect(x,39,RW[j],8);txt(d,t,x+1.5,44.3,{s:8.5});x+=RW[j]});let y=47;
-  for(const it of sid){if(it.t!=='r'){if(it.t==='h'){d.setFillColor(219,201,225);d.rect(16,y,178,8,'F')}line(d);d.rect(16,y,178,8);txt(d,it.txt,18,y+5.4,it.t==='h'?{s:9.5,b:1}:{s:9,c:GR});y+=8;continue}const r=it.r;x=16;[r.namn,...SIDES.map(s=>vis(r.c[s[0]])),r.anm].forEach((v,j)=>{line(d);d.rect(x,y,RW[j],22);if(Array.isArray(v))marksPdf(d,v,x+.5,y+2.9,.019,1);else if(!j&&r.bet){txt(d,r.bet,x+1.5,y+6,{s:10,b:1});txt(d,v,x+1.5,y+10.5,{s:8,w:RW[j]-3})}else txt(d,v,x+1.5,y+6,{s:9,w:RW[j]-3});x+=RW[j]});y+=22}
-  if(rb.length)txt(d,'Rumsbeteckningar: '+rb.join(', ')+'.',16,y+6,{s:8,c:GR,w:178})}
+  for(const it of sid){if(it.t!=='r'){if(it.t==='h'){d.setFillColor(219,201,225);d.rect(16,y,178,8,'F')}line(d);d.rect(16,y,178,8);txt(d,it.txt,18,y+5.4,it.t==='h'?{s:9.5,b:1}:{s:9,c:GR});y+=8;continue}const r=it.r;x=16;[r.namn.trim()||rumB(r.bet)||r.bet||'',...SIDES.map(s=>vis(r.c[s[0]])),r.anm].forEach((v,j)=>{line(d);d.rect(x,y,RW[j],22);if(Array.isArray(v))marksPdf(d,v,x+.5,y+2.9,.019,1);else txt(d,v,x+1.5,y+6,{s:9,w:RW[j]-3});x+=RW[j]});y+=22}}
  foot(d);return[d,fname([PJ.nr,o.nr].filter(Boolean).join('-'),KT,ymd(inf().datum),SG)+'.pdf','Protokollet är klart']};
 const saveFile=async(name,blob)=>{if(window.claude?.use){const dl=await Promise.race([window.claude.use('downloads'),new Promise(ok=>setTimeout(ok,10000))]);if(!dl)throw Error('dl');await dl.save({filename:name,data:blob});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
