@@ -163,10 +163,10 @@ nav button{padding:8px 10px;font-size:15px}
 </style></head><body>
 <header><div class="top"><div class="logo" role="img" aria-label="Videntes"></div><h1 id="proj"></h1></div>
 <nav aria-label="Vyer"><button data-tab="hem">Alla projekt</button><button data-tab="karta">Karta</button><button data-tab="tabell">Åtgärder</button><button data-tab="rapport">Rapport</button><button data-tab="avis">Avisering</button><button data-tab="besikt">Besiktning</button><button data-tab="ver">Versioner<span class="n" id="vn" hidden></span></button></nav></header>
-<div class="proto" id="info">Prototyp. Det du fyller i sparas bara i den här webbläsaren.</div>
+<div class="proto stop row sp" id="nyv" hidden><span>Det finns en ny version av appen.</span><button id="nyvb">Ladda ny version</button></div><div class="proto" id="info">Prototyp. Det du fyller i sparas bara i den här webbläsaren.</div>
 <main id="app"></main>
 <dialog id="ed" aria-labelledby="edt">
-<div class="bar"><div class="row sp"><h3 id="edt"></h3><button class="pri" id="edok">Klar</button></div><div class="seg edp" id="edp" style="margin-top:8px"></div></div>
+<div class="bar"><div class="row sp"><h3 id="edt"></h3><div class="row"><button id="tzut" aria-label="Zooma ut">−</button><button id="tzin" aria-label="Zooma in">+</button><button class="pri" id="edok">Klar</button></div></div><div class="seg edp" id="edp" style="margin-top:8px"></div></div>
 <div class="pad"><svg id="eds"></svg></div>
 <div class="bar"><div class="row"><button id="tpen">Penna</button><button id="tsud">Sudda</button><button id="tund">Ångra</button><label class="chk"><input type="checkbox" id="ponly">Bara digital penna ritar</label></div><div class="codes" id="codes"></div><div class="codes" id="syms" role="group" aria-label="Symboler"></div><div class="row sp" style="align-items:center"><p class="mut" id="chelp"></p><button id="tkod" aria-expanded="false" aria-controls="ktab">Alla koder</button></div><div id="ktab" hidden><input id="ksok" type="search" placeholder="Sök, till exempel spricka" aria-label="Sök kod" autocomplete="off"><div class="ktab" id="klst"></div></div></div>
 </dialog>
@@ -1011,7 +1011,7 @@ ${planT(o)}<label class="chk"><input type="checkbox" id="i-prov" data-i="prov"${
 <div class="row"><button data-a="start">Sätt datum och tid till nu</button><button class="pri" data-a="protpdf">Skapa protokoll (PDF)</button><button data-a="protmail">Skapa och maila protokoll</button></div><p class="mut" id="kvar" style="margin-top:8px">${kvar()}</p>${pmBox()}${parkBox()}
 ${p.fran?`<div class="box"><h3>Hämtat från en tidigare besiktning</h3><p style="margin:6px 0">Fasader och rum kommer från ${franT(p.fran)}${p.fran.datum?', '+SK[p.fran.k]+' '+p.fran.datum:''}. Alla äldre markeringar är nu svarta, som förbesiktning. Gå igenom dem på plats och sudda det som inte stämmer.</p><label class="chk"><input type="checkbox" id="koll" data-koll="1"${p.koll?' checked':''}>Markeringarna är kontrollerade på plats</label></div>`:''}
 <div class="row sp" style="margin-top:22px"><h2>Fasader</h2><div class="row"><label class="file">Lägg till foto<input type="file" id="ffas" accept="image/*" multiple></label></div></div>
-<div class="fas">${p.fas.map((f,i)=>`<figure><button class="pic" data-f="${f.id}" aria-label="Rita på fasad ${i+1}"><svg viewBox="0 0 1000 ${f.h}">${pic(f)}${f.marks.map(m=>mark(m)).join('')}</svg></button><figcaption class="row sp"><span>Fasad ${i+1}, ${S.ark?'tryck på bilden för att förstora':'tryck på bilden för att rita'}${f.gam?`<br><small class="mut">Äldre foto, ${f.gam}</small>`:''}</span><span class="row"><select data-fsk="${f.id}" aria-label="Bild för fasad ${i+1}">${SKV.map(([v,n])=>`<option value="${v}"${+v===(f.sk||0)?' selected':''}>${n}</option>`).join('')}</select><button data-df="${f.id}">Ta bort</button></span></figcaption></figure>`).join('')||'<p class="mut">Inga fasader än.</p>'}</div>
+<div class="fas">${p.fas.map((f,i)=>`<figure><button class="pic" data-f="${f.id}" aria-label="Rita på fasad ${i+1}"><svg viewBox="0 0 1000 ${f.h}">${pic(f)}${f.marks.map(m=>mark(m)).join('')}</svg></button><figcaption class="row sp"><span>Fasad ${i+1}, ${S.ark?'tryck på bilden för att förstora':'tryck på bilden för att rita'}${f.gam?`<br><small class="mut">Äldre foto, ${f.gam}</small>`:''}</span><span class="row"><select data-fsk="${f.id}" aria-label="Bild för fasad ${i+1}">${SKV.map(([v,n])=>`<option value="${v}"${+v===(f.sk===1?2:f.sk||0)?' selected':''}>${n}</option>`).join('')}</select><button data-df="${f.id}">Ta bort</button></span></figcaption></figure>`).join('')||'<p class="mut">Inga fasader än.</p>'}</div>
 <div class="row sp"><h2>Rum</h2><div class="row"><button data-a="delny">Lägg till delobjekt</button><button data-a="room">${p.delar?.length?'Lägg till rum utanför delobjekt':'Lägg till rum'}</button></div></div><p class="mut" style="margin-top:6px">Välj rummets beteckning och skriv till exempel Sovrum 2 i namnet om det behövs. Tryck på en ruta för att rita. En nolla enbart i takrutan betyder att hela rummet är utan anmärkning. I flerbostadshus: lägg till ett delobjekt per lägenhet, till exempel Lgh 1001, och ett för allmänna utrymmen.</p>${ebBox()}
 ${rumUI(p)}${flerBox()}`};
 
@@ -1034,17 +1034,19 @@ const render=()=>{$('#proj').textContent=tab==='hem'?'Riskanalys och besiktning'
  const m=$('.map'),sx=m?.scrollLeft,sy=m?.scrollTop;$('#app').innerHTML=arkB()+(tab==='hem'?'':sparB())+{hem:vHem,avis:vAv,karta:vKarta,tabell:vTabell,rapport:vRap,besikt:vBes,ver:vVer}[tab]();badge();ro();
  if(tab==='karta'&&S.bg){drawMap();const w=$('.map');w.onclick=mapClick;w.onkeydown=e=>{const g=e.target.closest('.mk');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}};
   if(m){w.scrollLeft=sx;w.scrollTop=sy}else{const p=w.clientWidth*zoom/1000;w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;w.scrollTop=zoom>1?(MAR+S.bg.h)*p-w.clientHeight:MAR*p}}};
-const photo=async f=>{const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,1400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.82);c.width=c.height=0;return{src,h:Math.round(1000*c.height/c.width),kb:[f.size,Math.round(src.length*.75)]}}catch{toast('Bilden kunde inte läsas. Prova en JPG- eller PNG-bild.');return null}finally{URL.revokeObjectURL(u)}};
+const photo=async f=>{const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,1400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.82),hh=Math.round(1000*c.height/c.width);c.width=c.height=0;return{src,h:hh,kb:[f.size,Math.round(src.length*.75)]}}catch{toast('Bilden kunde inte läsas. Prova en JPG- eller PNG-bild.');return null}finally{URL.revokeObjectURL(u)}};
 
-/* skiss av fasadfoto: tunna grå blyertslinjer på vit botten så att anmärkningarna syns tydligt. Varje punkt delas med medelnivån runt den: platta ytor blir vita, även mörka fönster och gråa dagar, medan kanter, plåt och panel blir linjer. Svaga streck (till exempel putsens struktur) tas bort. Nivå 1 tar bort fler streck än nivå 2 */
-const SKV=[['1','Skiss'],['2','Skiss, fler detaljer'],['0','Foto']];
-const skissa=(c,n)=>{const w=c.width,h=c.height,x=c.getContext('2d'),im=x.getImageData(0,0,w,h),d=im.data,N=w*h,g=new Float32Array(N);
- for(let i=0;i<N;i++)g[i]=(.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2])/255;
+/* skiss av fasadfoto: blyertslinjer ovanpå en svartvit, ljusare bild med hög kontrast. Linjerna: varje punkt delas med medelnivån runt den, så att kanter, plåt och panel blir streck och platta ytor vita. Lätt skiss (3) behåller mycket av bilden, Skiss (2) är mest linjer med lite ton kvar så att anmärkningarna syns tydligt */
+const SKV=[['3','Lätt skiss'],['2','Skiss'],['0','Foto']];
+const skissa=(c,n)=>{const w=c.width,h=c.height,x=c.getContext('2d'),im=x.getImageData(0,0,w,h),d=im.data,N=w*h,g=new Float32Array(N),hi=new Uint32Array(256),[ga,ko,lyft,a]=n===2?[.5,1.2,.85,1]:[.6,1.4,.25,.7];
+ for(let i=0;i<N;i++){g[i]=(.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2])/255;hi[Math.round(g[i]*255)]++}
+ let lo=0,up=255;for(let c=0;lo<255&&(c+=hi[lo])<N*.01;)lo++;for(let c=0;up>0&&(c+=hi[up])<N*.01;)up--;const sp=Math.max(.1,(up-lo)/255);
  const box=(a,r)=>{const t=new Float32Array(N),o=new Float32Array(N),k=1/(2*r+1),X=i=>Math.min(w-1,Math.max(0,i)),Y=j=>Math.min(h-1,Math.max(0,j));
   for(let y=0;y<h;y++){const b=y*w;let s=0;for(let i=-r;i<=r;i++)s+=a[b+X(i)];for(let i=0;i<w;i++){t[b+i]=s*k;s+=a[b+X(i+r+1)]-a[b+X(i-r)]}}
   for(let i=0;i<w;i++){let s=0;for(let j=-r;j<=r;j++)s+=t[Y(j)*w+i];for(let y=0;y<h;y++){o[y*w+i]=s*k;s+=t[Y(y+r+1)*w+i]-t[Y(y-r)*w+i]}}return o};
- const r=Math.max(1,Math.round(6*Math.max(w,h)/1400)),b=box(box(box(g,r),r),r),t=n===2?.1:.3;
- for(let i=0;i<N;i++){const v=Math.min(1,(g[i]+.05)/(b[i]+.05))**2,q=Math.max(0,(1-v-t)/(1-t));d[4*i]=d[4*i+1]=d[4*i+2]=Math.round(255*(1-.7*q));d[4*i+3]=255}
+ const r=Math.max(1,Math.round(6*Math.max(w,h)/1400)),b=box(box(box(g,r),r),r);
+ for(let i=0;i<N;i++){const v=Math.min(1,(g[i]+.05)/(b[i]+.05))**2,L=1-.7*Math.max(0,(1-v-.1)/.9),t=Math.min(1,Math.max(0,.5+(Math.min(1,Math.max(0,(g[i]-lo/255)/sp))**ga-.5)*ko));
+  d[4*i]=d[4*i+1]=d[4*i+2]=Math.round(255*(lyft+(1-lyft)*t)*(1-a*(1-L)));d[4*i+3]=255}
  x.putImageData(im,0,0);return c};
 const skiss=async(src,n)=>{try{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);const u=skissa(c,n).toDataURL('image/jpeg',.85);c.width=c.height=0;return u}catch(e){console.error(e);toast(`Skissen kunde inte göras (${e.name||'fel'}). Fotot används.`);return null}};
 
@@ -1118,20 +1120,32 @@ const kodN=(()=>{try{return JSON.parse(localStorage.getItem('kodfrekv'))||{}}cat
 let kodO=Object.keys(C);
 const kodSort=()=>{kodO=Object.keys(C).map((c,i)=>[c,i]).sort((a,b)=>(kodN[b[0]]||0)-(kodN[a[0]]||0)||a[1]-b[1]).map(x=>x[0])};kodSort();
 const sv=$('#eds');
-const drawEd=()=>{sv.setAttribute('viewBox',`0 0 1000 ${E.h}`);sv.innerHTML=`<rect width="1000" height="${E.h}" fill="#fff"/>${E.bg}${E.marks.map(m=>mark(m,E.cell)).join('')}<g id="live"></g>`;
+const drawEd=()=>{vb();sv.innerHTML=`<rect width="1000" height="${E.h}" fill="#fff"/>${E.bg}${E.marks.map(m=>mark(m,E.cell)).join('')}<g id="live"></g>`;
  $('#edp').innerHTML=segs();$('#tpen').setAttribute('aria-pressed',tool==='l');$('#tsud').setAttribute('aria-pressed',tool==='x');
  const x=$('#codes').scrollLeft;$('#codes').innerHTML=kodO.map(c=>`<button data-k="${c}" title="${esc(C[c])}" aria-pressed="${tool==='k'&&c===code}">${c}</button>`).join('');$('#codes').scrollLeft=x;
  $('#syms').innerHTML=Object.entries(SY).map(([s,t])=>`<button data-s="${s}" aria-label="${t}" title="${t}" aria-pressed="${tool==='s'&&s===sym}">${symSvg(s)}</button>`).join('');
  $('#chelp').textContent=tool==='s'?`${SY[sym][0].toUpperCase()+SY[sym].slice(1)}. Dra i bilden, eller tryck en gång för standardstorlek.`:tool==='k'?`${code}: ${C[code]}. Tryck i bilden där koden ska stå.`:tool==='x'?`Tryck på det som ska bort. Bara ${P[phase][0].toLowerCase()}ens markeringar går att sudda.`:'Rita med finger, mus eller penna. Välj en kod för att sätta ut den.'};
-const openEd=(title,marks,h,bg,cell,u)=>{E={marks,h,bg,cell,u};ktab(false);tool='l';kodSort();$('#codes').scrollLeft=0;$('#edt').textContent=title;$('#toast').hidden=true;drawEd();$('#ed').showModal()};
+/* zoom i ritläget: viewBox visar en del av bilden. Knapparna − och +, två fingrar nyper och drar, rullhjulet flyttar och Ctrl + rullhjulet zoomar. Ett finger ritar som förut */
+let ez={z:1,x:0,y:0},gest=null;const tp=new Map();
+const vb=()=>{sv.setAttribute('viewBox',`${ez.x} ${ez.y} ${1000/ez.z} ${E.h/ez.z}`);$('#tzut').disabled=ez.z<=1;$('#tzin').disabled=ez.z>=6};
+const geo=()=>{const r=sv.getBoundingClientRect(),s=Math.min(r.width/1000,r.height/E.h)*ez.z;return{s,ox:r.left+(r.width-1000*s/ez.z)/2,oy:r.top+(r.height-E.h*s/ez.z)/2}};
+const ezSatt=(z,u,v,X,Y)=>{ez.z=Math.min(6,Math.max(1,z));const{s,ox,oy}=geo();ez.x=Math.min(1000-1000/ez.z,Math.max(0,u-(X-ox)/s));ez.y=Math.min(E.h-E.h/ez.z,Math.max(0,v-(Y-oy)/s));vb()};
+const zoomA=(z,X,Y)=>{const{s,ox,oy}=geo();ezSatt(z,ez.x+(X-ox)/s,ez.y+(Y-oy)/s,X,Y)};
+const zoomM=f=>{const r=sv.getBoundingClientRect();zoomA(ez.z*f,r.left+r.width/2,r.top+r.height/2)};
+const gMitt=()=>{const[a,b]=[...tp.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])||1]};
+const openEd=(title,marks,h,bg,cell,u)=>{E={marks,h,bg,cell,u};ez={z:1,x:0,y:0};gest=null;tp.clear();ktab(false);tool='l';kodSort();$('#codes').scrollLeft=0;$('#edt').textContent=title;$('#toast').hidden=true;drawEd();$('#ed').showModal()};
 const pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(sv.getScreenCTM().inverse());return[Math.round(Math.max(0,Math.min(1000,p.x))),Math.round(Math.max(0,Math.min(E.h,p.y)))]};
 const near=(m,[x,y])=>m.t==='s'?Math.min(...segm(m).map(([a,b,c,d])=>near({t:'l',pts:[[a,b],[c,d]]},[x,y]))):m.t==='k'?Math.hypot(m.x-x,m.y-y):Math.min(...m.pts.map((p,i)=>{const q=m.pts[i+1]||p,dx=q[0]-p[0],dy=q[1]-p[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/l)):0;return Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy)}));
-sv.onpointerdown=e=>{if(S.ark||cur||e.button||($('#ponly').checked&&e.pointerType!=='pen'))return;e.preventDefault();const p=pt(e);
- if(tool==='k'){E.marks.push({p:phase,t:'k',x:p[0],y:p[1],s:code});kodN[code]=(kodN[code]||0)+1;tick(E.u);try{localStorage.setItem('kodfrekv',JSON.stringify(kodN))}catch{}tool='l';save();drawEd();return}
- if(tool==='x'){let b=-1,d=E.cell?130:45;E.marks.forEach((m,i)=>{const n=near(m,p);if(m.p===phase&&n<d){d=n;b=i}});if(b>=0){E.marks.splice(b,1);tick(E.u);save();drawEd()}return}
+sv.onpointerdown=e=>{if(e.pointerType==='touch'){tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size>1){e.preventDefault();cur=null;$('#live').innerHTML='';if(tp.size===2){const[X,Y,d]=gMitt(),{s,ox,oy}=geo();gest={d,z:ez.z,u:ez.x+(X-ox)/s,v:ez.y+(Y-oy)/s}}return}}
+ if(gest||S.ark||cur||e.button||($('#ponly').checked&&e.pointerType!=='pen'))return;e.preventDefault();const p=pt(e);
+ if(tool==='k'||tool==='x'){cur={id:e.pointerId,t:tool,p};return}
  try{sv.setPointerCapture(e.pointerId)}catch{}cur={id:e.pointerId,m:tool==='s'?{p:phase,t:'s',s:sym,pts:[p,p]}:{p:phase,t:'l',pts:[p]}}};
-sv.onpointermove=e=>{if(!cur||e.pointerId!==cur.id)return;if(cur.m.t==='s'){cur.m.pts[1]=pt(e);$('#live').innerHTML=mark(cur.m,E.cell);return}const ev=e.getCoalescedEvents?.()||[];for(const c of ev.length?ev:[e]){const p=pt(c),l=cur.m.pts.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])>=3)cur.m.pts.push(p)}$('#live').innerHTML=mark(cur.m,E.cell)};
-sv.onpointerup=sv.onpointercancel=e=>{if(!cur||e.pointerId!==cur.id)return;if(cur.m.t==='s'){const[a,b]=cur.m.pts;if(Math.hypot(a[0]-b[0],a[1]-b[1])<20){const w=E.cell?360:130,g=E.cell?220:80;cur.m.pts=symAt(sym,Math.max(0,Math.min(1000-w,a[0]-w/2)),Math.max(0,Math.min(E.h-g,a[1]-g/2)),w,g).pts}}if(cur.m.pts.length>1){E.marks.push(cur.m);tick(E.u);if(cur.m.t==='s')tool='l';save()}cur=null;drawEd()};
+sv.onpointermove=e=>{if(tp.has(e.pointerId)){tp.set(e.pointerId,[e.clientX,e.clientY]);if(gest&&tp.size>1){const[X,Y,d]=gMitt();ezSatt(gest.z*d/gest.d,gest.u,gest.v,X,Y);return}}if(!cur||e.pointerId!==cur.id||cur.t)return;if(cur.m.t==='s'){cur.m.pts[1]=pt(e);$('#live').innerHTML=mark(cur.m,E.cell);return}const ev=e.getCoalescedEvents?.()||[];for(const c of ev.length?ev:[e]){const p=pt(c),l=cur.m.pts.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])>=3)cur.m.pts.push(p)}$('#live').innerHTML=mark(cur.m,E.cell)};
+sv.onpointerup=sv.onpointercancel=e=>{tp.delete(e.pointerId);if(gest){if(tp.size<2)gest=null;return}if(!cur||e.pointerId!==cur.id)return;
+ if(cur.t){const{t,p}=cur;cur=null;if(e.type==='pointercancel')return;
+  if(t==='k'){E.marks.push({p:phase,t:'k',x:p[0],y:p[1],s:code});kodN[code]=(kodN[code]||0)+1;tick(E.u);try{localStorage.setItem('kodfrekv',JSON.stringify(kodN))}catch{}tool='l';save();drawEd();return}
+  let b=-1,d=E.cell?130:45;E.marks.forEach((m,i)=>{const n=near(m,p);if(m.p===phase&&n<d){d=n;b=i}});if(b>=0){E.marks.splice(b,1);tick(E.u);save();drawEd()}return}
+if(cur.m.t==='s'){const[a,b]=cur.m.pts;if(Math.hypot(a[0]-b[0],a[1]-b[1])<20){const w=E.cell?360:130,g=E.cell?220:80;cur.m.pts=symAt(sym,Math.max(0,Math.min(1000-w,a[0]-w/2)),Math.max(0,Math.min(E.h-g,a[1]-g/2)),w,g).pts}}if(cur.m.pts.length>1){E.marks.push(cur.m);tick(E.u);if(cur.m.t==='s')tool='l';save()}cur=null;drawEd()};
 const symSvg=s=>`<svg viewBox="0 0 34 22"><path d="${segm(symAt(s,3,2,28,18)).map(([a,b,x,y])=>`M${a} ${b}L${x} ${y}`).join('')}" fill="none" stroke="currentColor" stroke-width="2"${dashed({s})?' stroke-dasharray="4 3"':''}/></svg>`;
 const klista=()=>{const q=nm($('#ksok').value),l=[...Object.entries(C).map(([c,t])=>[c,t,'k']),...Object.entries(SY).map(([s,t])=>[s,t,'s'])].sort((a,b)=>(a[2]==='s')-(b[2]==='s')||a[0].localeCompare(b[0],'sv')).filter(([c,t,ty])=>!q||nm((ty==='k'?c+' ':'')+t).includes(q));
  $('#klst').innerHTML=l.map(([c,t,ty])=>`<button data-${ty==='k'?'kk':'ks'}="${esc(c)}">${ty==='k'?`<b>${esc(c)}</b>`:symSvg(c)}<span>${esc(t[0].toUpperCase()+t.slice(1))}</span></button>`).join('')||'<p class="mut">Ingen kod matchar.</p>'};
@@ -1145,7 +1159,7 @@ $('#codes').onclick=e=>{const b=e.target.closest('button');if(b){code=b.dataset.
 $('#syms').onclick=e=>{const b=e.target.closest('button');if(b){sym=b.dataset.s;tool='s';drawEd()}};
 $('#edp').onclick=e=>{const b=e.target.closest('button');if(b){phase=+b.dataset.p;drawEd()}};
 $('#stok').onclick=()=>$('#stopp').close();
-$('#edok').onclick=()=>$('#ed').close();
+$('#edok').onclick=()=>$('#ed').close();$('#tzin').onclick=()=>zoomM(1.5);$('#tzut').onclick=()=>zoomM(1/1.5);sv.addEventListener('wheel',e=>{if(!e.ctrlKey&&ez.z<=1)return;e.preventDefault();if(e.ctrlKey)return zoomA(ez.z*Math.exp(-e.deltaY/300),e.clientX,e.clientY);const{s}=geo();ezSatt(ez.z,ez.x+e.deltaX/s,ez.y+e.deltaY/s,geo().ox,geo().oy)},{passive:false});
 $('#ed').onclose=()=>{cur=null;render()};
 
 /* projektfil: alla äldre filer med v:2 ska gå att öppna, saknade fält fylls i av nor */
@@ -1284,10 +1298,10 @@ $('#app').oninput=e=>{const t=e.target,d=t.dataset;$('#toast').hidden=true;
  if(d.rn){prot().rooms.find(r=>r.id===d.rn).namn=t.value;tick(d.rn);save()}
  if(d.ra){prot().rooms.find(r=>r.id===d.ra).anm=t.value;tick(d.ra);save()}};
 $('#app').onchange=async e=>{const t=e.target;if(t.id==='pobj'){po=t.value;return render()}
- if(t.dataset.fsk){const p=prot(),f=p.fas.find(x=>x.id===t.dataset.fsk),v=+t.value;if(!f)return;const org=f.orig||f.src;if(!v){f.src=org;delete f.orig;delete f.sk}else{toast('Gör skiss av fotot …');const s=await skiss(org,v);if(!s)return render();Object.assign(f,{src:s,orig:org,sk:v});toast(v===2?'Skissen har fler detaljer nu.':'Fasaden visas som skiss.')}tick(f.id,p);save();return render()}if(t.type!=='file'||!t.files.length)return;if(t.id==='pfi'||t.id==='ofi'){const f=t.files[0];t.value='';return lasIn(await f.text())}const id=sel,pid=po,fs=[...t.files];
+ if(t.dataset.fsk){const p=prot(),f=p.fas.find(x=>x.id===t.dataset.fsk),v=+t.value;if(!f)return;const org=f.orig||f.src;if(!v){f.src=org;delete f.orig;delete f.sk}else{toast('Gör skiss av fotot …');const s=await skiss(org,v);if(!s)return render();Object.assign(f,{src:s,orig:org,sk:v});toast(v===2?'Fasaden visas som skiss.':'Fasaden visas som lätt skiss.')}tick(f.id,p);save();return render()}if(t.type!=='file'||!t.files.length)return;if(t.id==='pfi'||t.id==='ofi'){const f=t.files[0];t.value='';return lasIn(await f.text())}const id=sel,pid=po,fs=[...t.files];
  if(t.id==='f-foto'){const p=await photo(fs[0]);const o=get(id);if(p&&o){Object.assign(o,{foto:p.src,fkb:p.kb});if(o.fran)o.fran={...o.fran,foto:false}}}
  if(t.id==='bgf'){const p=await photo(fs[0]);if(p){keep();S.bg={src:p.src,h:p.h,m:null};S.work={sch:[],ber:[]};sel=null;pts=[];mode='skala';toast(S.objs.length?'Din kartbild visas. Ange skalan och flytta sedan objekten.':'Din kartbild visas. Ange skalan.',true)}}
- if(t.id==='ffas'){toast('Gör skiss av fotot …');let n=0;for(const f of fs){const p=await photo(f);if(p){const q=S.prot[pid]??={fas:[],rooms:[]},id=uid(),s=await skiss(p.src,1);q.fas.push(s?{id,src:s,orig:p.src,sk:1,h:p.h,marks:[]}:{id,src:p.src,h:p.h,marks:[]});tick(id,q);if(s)n++}}if(n)toast(`${n>1?n+' fasadfoton är omgjorda':'Fasadfotot är omgjort'} till skiss. Välj Foto under bilden om du vill ha fotot.`)}
+ if(t.id==='ffas'){toast('Gör skiss av fotot …');let n=0;for(const f of fs){const p=await photo(f);if(p){const q=S.prot[pid]??={fas:[],rooms:[]},id=uid(),s=await skiss(p.src,3);q.fas.push(s?{id,src:s,orig:p.src,sk:3,h:p.h,marks:[]}:{id,src:p.src,h:p.h,marks:[]});tick(id,q);if(s)n++}}if(n)toast(`${n>1?n+' fasadfoton är omgjorda':'Fasadfotot är omgjort'} till lätt skiss. Under bilden kan du välja Skiss eller Foto.`)}
  save();render()};
 let lw=innerWidth;
 addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;drawMap()}});
@@ -1296,7 +1310,7 @@ addEventListener('popstate',()=>{if(!$('#app').inert)rutt()});
 addEventListener('unhandledrejection',e=>{console.error(e.reason);toast('Något gick fel. Ladda om sidan och försök igen.')});
 // som webbsida: hemskärmsikon, arbete utan täckning och lagring som webbläsaren inte rensar
 const WEB=/^https?:$/.test(location.protocol),IOS=/iP(ad|hone|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;let tipBort=false;try{tipBort=!!localStorage.getItem('hemtips')}catch{}
-if(WEB){for(const[r,f]of[['manifest','manifest.webmanifest'],['apple-touch-icon','ikon-180.png'],['icon','ikon-192.png']]){const l=document.createElement('link');l.rel=r;l.href=f;document.head.append(l)}navigator.serviceWorker?.register('sw.js').catch(()=>{});const nyV=async()=>{try{const v=(await (await fetch('version.txt',{cache:'no-store'})).text()).trim();if(/^[\w.-]{1,40}$/.test(v)&&v!==VER)toast('Det finns en ny version av appen.',async()=>{await flush();location.reload()},'Ladda om')}catch{}};setTimeout(nyV,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nyV()});navigator.storage?.persist?.().catch(()=>{})}
+if(WEB){for(const[r,f]of[['manifest','manifest.webmanifest'],['apple-touch-icon','ikon-180.png'],['icon','ikon-192.png']]){const l=document.createElement('link');l.rel=r;l.href=f;document.head.append(l)}navigator.serviceWorker?.register('sw.js').catch(()=>{});const nyV=async()=>{try{const v=(await (await fetch('version.txt',{cache:'no-store'})).text()).trim();if(/^[\w.-]{1,40}$/.test(v)&&v!==VER)$('#nyv').hidden=false}catch{}};$('#nyvb').onclick=async()=>{await flush();location.reload()};setTimeout(nyV,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nyV()});navigator.storage?.persist?.().catch(()=>{})}
 render();$('#app').inert=true;
 (async()=>{try{await Promise.race([idb(),new Promise((_,no)=>setTimeout(()=>no(Error('lagring')),4000))])}catch{mem=new Map();nosave=true;info('Här kan inget sparas. Det du fyller i försvinner när du stänger sidan.');$('#stopp').showModal()}
  // projektet från versionen med bara ett projekt flyttas in, originalet ligger kvar som state2-kopia
