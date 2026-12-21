@@ -312,13 +312,24 @@ test('objektfiler: senast ändrade delen vinner, borttaget förblir borta', asyn
   assert.deepEqual(r, [['ny', 'min nyare', 'tillagd'], { datum: '2026-01-01', vader: 'Sol' }]);
 });
 
-test('appen öppnas utan täckning', async () => {
-  const p = await app.ny({ serviceWorkers: 'allow' });
+test('appen öppnas utan täckning', async t => {
+  const egen = await starta();
+  t.after(() => egen.stang());
+  const p = await egen.ny({ serviceWorkers: 'allow' });
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.reload();
-  await app.redo(p);
-  await p.context().setOffline(true);
+  await egen.redo(p);
+  egen.slackServern();
   await p.reload();
-  await app.redo(p);
+  await egen.redo(p);
   assert.equal(await p.innerText('#proj'), 'Riskanalys och besiktning');
+  assert.equal(
+    await p.evaluate(() =>
+      fetch('/finns-inte').then(
+        r => r.status,
+        () => 'inget svar',
+      ),
+    ),
+    'inget svar',
+  );
 });

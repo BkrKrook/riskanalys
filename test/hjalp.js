@@ -50,6 +50,11 @@ exports.starta = async () => {
     },
     flik: p => oppna(p.context()),
     redo,
+    // stänger bara servern, som när täckningen försvinner
+    slackServern: () => {
+      server.close();
+      server.closeAllConnections();
+    },
     stang: async () => {
       await browser.close();
       server.closeAllConnections();
