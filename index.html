@@ -586,7 +586,7 @@ kan:{'-':1,kakelugn:.65,stuckatur:.65,lättbetong:.75}};
 const calc=o=>{const g=F.und[o.und]||[NaN,NaN,NaN],b=F.typ[o.typ],m=F.fas[o.fas],k=F.grk[o.grk],d=F.kan[o.kan],st=o.satt?.8:1;return{s:g[0]*b*m*k*d*st,p:g[1]*b*m*k*d*st,v:g[2]*b*m*d*st,g,b,m,k,d,st}};
 const rnd=(x,n=1)=>Number.isNaN(x)?'–':(Math.round((x+1e-9)*10**n)/10**n).toFixed(n).replace('.',',');
 /*END*/
-const L={sak:['bedömd','fastställd på plats','fastställd genom mätning'],bjk:['som stommen','trä','betong','lättbetong'],stom:['trä','betong','tegel'],grl:['platta på mark','källare','krypgrund','torpargrund','naturstensgrund','plintar'],sko:['-','murad','plåt/stål'],prov:['utförs ej','okulär','ska utföras'],bes:['in- och utvändig','utvändig','endast foto','utförs ej'],mat:['utförs ej','vertikal mätning','triaxiell mätning']};
+const L={sak:['bedömd','fastställd på plats','fastställd genom mätning'],bjk:['som stommen','trä','betong','lättbetong'],stom:['trä','betong','tegel'],grl:['platta på mark','källare','krypgrund','torpargrund','naturstensgrund','plintar'],sko:['-','murad','plåt/stål'],prov:['utförs ej','okulär','ska utföras'],bes:['in- och utvändig','utvändig','partiell','endast foto','utförs ej'],mat:['utförs ej','vertikal mätning','triaxiell mätning']};
 for(const k in F)L[k]=Object.keys(F[k]);
 const N={sak:'Undergrunden är',nr:'Nummer',fast:'Fastighet',adr:'Objektsadress',typ:'Byggnadstyp',und:'Undergrund',stom:'Stomme',fas:'Fasad',grl:'Grundläggning',grk:'Grundkonstruktion',sko:'Skorsten',kan:'Känslig byggnadsdel',satt:'Sättningsskador',prov:'Provtryckning',bes:'Besiktning',mat:'Vibrationsmätning'};
 const P=[['Förbesiktning','#111111'],['Mellanbesiktning','#0a8030'],['Efterbesiktning','#d4141c']];
@@ -635,7 +635,7 @@ let nosave=false,mem=null,M=[],kopiaD='',kopiaT='',auto=null,at=0;
 /* osparat: ändrat efter senaste projektfil (sparad) och senaste kopian av alla projekt (kopiaT) */
 const osaker=s=>!!s.andr&&s.andr>[s.sparad||'',kopiaT].sort().at(-1);
 /* version: samma text står i version.txt. Ändras vid varje publicering så att appen kan se att en nyare version finns */
-const VER='2026-12-14e';$('#info').textContent+=' Version '+VER+'.';
+const VER='2026-12-21a';$('#info').textContent+=' Version '+VER+'.';
 const INFO=$('#info').textContent,info=t=>{const i=$('#info');i.classList.toggle('stop',!!t);i.textContent=t||INFO};
 const rq=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const las=async f=>rq(f((await idb()).transaction('s').objectStore('s')));
@@ -645,7 +645,7 @@ const DB={
  get:async id=>mem?structuredClone(mem.get(id)?.s):las(o=>o.get('p:'+id)),
  async put(s){const m=sum(s);if(mem)mem.set(s.id,{s:structuredClone(s),m});else await skriv(o=>{o.put(s,'p:'+s.id);o.put(m,'m:'+s.id)});M=[...M.filter(x=>x.id!==s.id),m]},
  async del(id){if(mem)mem.delete(id);else await skriv(o=>{o.delete('p:'+id);o.delete('m:'+id)});M=M.filter(x=>x.id!==id)}};
-const sum=s=>{const g=S;S=s;try{const v=s.versions.at(-1),sk=o=>tfSist(s.prot[o.id]?.info),be=s.objs.filter(o=>/vändig/.test(o.bes)||sk(o)!==undefined);
+const sum=s=>{const g=S;S=s;try{const v=s.versions.at(-1),sk=o=>tfSist(s.prot[o.id]?.info),be=s.objs.filter(o=>besAkt(o)||sk(o)!==undefined);
  return{id:s.id,nr:s.projekt.nr,namn:s.projekt.namn,best:s.projekt.best,ark:s.ark||null,andr:s.andr,sparad:s.sparad||'',rumsb:s.rumsb||[],logg:s.logg,avs:s.avs,brev:s.brev,plan:s.objs.flatMap(o=>Object.keys(o.av||{}).filter(k=>o.av[k]?.datum&&!s.prot[o.id]?.info?.[k]?.datum).map(k=>o.av[k].datum)).sort(),n:s.objs.length,mis:s.objs.filter(o=>lack(o,FY).length).length,ver:v?{n:v.n,date:v.date}:null,ch:diff().length+radCh().length>0,bes:[be.length,...[0,1,2].map(k=>be.filter(o=>Object.keys(s.prot[o.id]?.info||{}).some(x=>tfBas(+x)===k&&s.prot[o.id].info[x]?.datum)).length)],
  objs:sorted().map(o=>{const p=s.prot[o.id],k=sk(o);return{id:o.id,nr:o.nr,fast:o.fast,adr:o.adr,inneh:p?p.fas.length+p.rooms.length:0,b:k===undefined?null:{k,d:p.info[k].datum}}})}}finally{S=g}};
 const write=async s=>{try{await DB.put(s);if(nosave&&!mem){nosave=false;info()}}catch(e){console.error(e);nosave=true;info('De senaste ändringarna kunde inte sparas. Välj Spara projektfil under objektlistan så att inget går förlorat.')}};
@@ -711,7 +711,8 @@ const franT=f=>`${esc(f.titel)}, objekt ${esc(f.nr)}`;
 
 /* objekt */
 const mb=n=>(n/1048576).toFixed(n<1048576?2:1).replace('.',',')+' MB';
-const opt=(k,o)=>`<label class="fld">${N[k]||'Bjälklag'}<select id="f-${k}" data-k="${k}">${o[k]===''?'<option value="">Välj</option>':''}${L[k].map(v=>`<option${v===o[k]?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+const besV=o=>o.bes==='partiell'?`partiell inom ca ${S.rad?.b??START.b} meter`:o.bes,besAkt=o=>/vändig|partiell/.test(o.bes);
+const opt=(k,o)=>`<label class="fld">${N[k]||'Bjälklag'}<select id="f-${k}" data-k="${k}">${o[k]===''?'<option value="">Välj</option>':''}${L[k].map(v=>`<option value="${esc(v)}"${v===o[k]?' selected':''}>${esc(k==='bes'?besV({bes:v}):v)}</option>`).join('')}</select></label>`;
 const KR=['und','typ','fas','grk'],FY=['nr','fast','adr',...KR,'stom','grl','bes'];
 const lack=(o,l)=>l.filter(k=>!o[k]).map(k=>N[k].toLowerCase());
 const resHtml=o=>{const c=calc(o),f=x=>String(x).replace('.',','),t=[['byggnad',c.b],['material',c.m]],u=[['känslig del',c.d],['sättning',c.st]].filter(a=>a[1]!==1),j=a=>a.map(([n,v])=>`${f(v)} (${n})`).join(' × '),q=[['Sprängning V10',c.v],['Schakt, pålning',c.s],['Packning',c.p]];
@@ -778,7 +779,7 @@ const ro=()=>{const a=$('#app');a.classList.toggle('ro',!!S.ark);$('#ed').classL
 
 /* åtgärdstabell */
 const TH=['Littra','Fastighet','Objektsadress','Vmax S','Vmax P','V10','Provtryckning','Besiktning','Mätning'];
-const rows=()=>sorted().map(o=>{const c=calc(o);return[o.nr,o.fast,o.adr,rnd(c.s),rnd(c.p),rnd(c.v,0),o.prov,o.bes,o.mat.replace(' mätning','')]});
+const rows=()=>sorted().map(o=>{const c=calc(o);return[o.nr,o.fast,o.adr,rnd(c.s),rnd(c.p),rnd(c.v,0),o.prov,besV(o),o.mat.replace(' mätning','')]});
 const rc=i=>i>2&&i<6?'r num':'';
 const vTabell=()=>!S.objs.length?'<h2>Inga objekt än</h2><p>Lägg först till ett objekt på kartan.</p>':`${(m=>m.length?`<p class="warn" style="margin-top:0">Uppgifter saknas:<br>${m.map(o=>`Objekt ${esc(o.nr)}: ${lack(o,FY).join(', ')}`).join('<br>')}</p>`:'')(sorted().filter(o=>lack(o,FY).length))}<div class="row sp"><h2>Rekommenderade åtgärder</h2><div class="row"><button class="pri" data-a="bilaga">Skapa bilaga 1 (PDF)</button><button data-a="copy">Kopiera tabellen</button></div></div>${(m=>m.length?`<p class="warn">Foto saknas för objekt ${esc(m.map(o=>o.nr).join(', '))}. Lägg till det på objektet så hamnar det på rätt blad i bilagan.</p>`:'')(sorted().filter(o=>!o.foto))}${risk().ok||!mpu()?'':'<p class="warn">Riskavstånden är inte fastställda. Det görs under Karta, annars märks kartsidan som utkast.</p>'}<p class="mut" style="margin-top:8px">Tabellen följer objekten. Vmax S gäller schakt och pålning, Vmax P packning och V10 sprängning. Värden i mm/s.</p><div id="cp"></div><div class="scroll"><table class="stack"><thead><tr>${TH.map((h,i)=>`<th class="${rc(i)}">${h}</th>`).join('')}</tr></thead><tbody>${rows().map(r=>`<tr>${r.map((v,i)=>`<td data-l="${TH[i]}" class="${rc(i)}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const copy=async()=>{const r=rows(),tsv=[TH,...r].map(x=>x.join('\t')).join('\n'),h=`<table style="border-collapse:collapse;font-family:Calibri,sans-serif;font-size:10pt"><tr>${TH.map(t=>`<th style="background:#36223D;color:#ffffff;border:1px solid #000;padding:4px;text-align:left">${t}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map((v,i)=>`<td style="border:1px solid #000;padding:4px;${i?'':"mso-number-format:'\\@'"}">${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -820,7 +821,7 @@ const brevV=(o,k)=>{const a=avi(o,k),s=avsV();return{projekt:S.projekt.namn,best
 const brevT=(o,k)=>{const v=brevV(o,k);return brevM(k).split(/\n\s*\n/).map(s=>[s.replace(/\{([^{}]*)\}/g,(m,f)=>v[f]??m).trim(),s.includes('{datum}')]).filter(s=>s[0])};
 const brevR=(o,k)=>`${tfNamn(k)} ${o.fast}, ${o.adr}`,refN=o=>[S.projekt.nr,o.nr].filter(Boolean).join('-');
 const avP=(k=phase)=>{const s=avsV(),m=[];if(!S.projekt.namn)m.push('projektnamn');if(!S.projekt.best)m.push('beställare');if(!s.ul)m.push('uppdragsledare');if(!mejl(s.epost))m.push('uppdragsledarens e-post');if(!manA().length)m.push('besiktningsman');const t=brevM(k);if(!t.trim())m.push('brevtext');const v=S.objs[0]?brevV(S.objs[0],k):{};for(const x of t.matchAll(/\{([^{}]*)\}/g))if(!(x[1] in v))m.push('okänt fält i brevtexten: '+x[0]);for(const f of['datum','start','slut'])if(!t.includes('{'+f+'}'))m.push('fältet {'+f+'} i brevtexten');return m};
-const avM=(o,k=phase)=>{const a=avi(o,k),m=[];if(!agN(o))m.push('ägare');for(const[f,t]of[['fast','fastighet'],['adr','objektsadress']])if(!o[f])m.push(t);if(!/vändig/.test(o.bes))m.push('in- eller utvändig besiktning under Karta');for(const[f,t]of[['datum','datum'],['start','starttid'],['slut','sluttid']])if(!a[f])m.push(t);if(manA().length&&!manT(o,k))m.push(manV(o,k)?'namn på besiktningsman '+manV(o,k):'besiktningsman');for(const b of kanal(o,k).brev)for(const[f,t]of[['gata','gatuadress'],['pnr','postnummer'],['ort','postort']])if(!String(b[f]||'').trim()&&!m.includes(t))m.push(t);if(mott(o).some(x=>x.epost&&!mejl(x.epost)))m.push('giltig e-postadress');return m};
+const avM=(o,k=phase)=>{const a=avi(o,k),m=[];if(!agN(o))m.push('ägare');for(const[f,t]of[['fast','fastighet'],['adr','objektsadress']])if(!o[f])m.push(t);if(!besAkt(o))m.push('besiktningsomfattning under Karta (in- och utvändig, utvändig eller partiell)');for(const[f,t]of[['datum','datum'],['start','starttid'],['slut','sluttid']])if(!a[f])m.push(t);if(manA().length&&!manT(o,k))m.push(manV(o,k)?'namn på besiktningsman '+manV(o,k):'besiktningsman');for(const b of kanal(o,k).brev)for(const[f,t]of[['gata','gatuadress'],['pnr','postnummer'],['ort','postort']])if(!String(b[f]||'').trim()&&!m.includes(t))m.push(t);if(mott(o).some(x=>x.epost&&!mejl(x.epost)))m.push('giltig e-postadress');return m};
 // antalet följer de ifyllda namnen tills det ändras för hand
 const manN=i=>String(S.avs?.['man'+i]||'').trim(),manA=()=>Object.keys(S.avs||{}).filter(k=>/^man\d+$/.test(k)&&manN(k.slice(3))).map(k=>+k.slice(3)).sort((a,b)=>a-b);
 const antM=()=>{const n=parseInt(S.avs?.antal);return n>0?Math.min(20,n):Math.max(1,manA().length)};
@@ -1095,7 +1096,7 @@ const bilagaPdf=async()=>{await lib();const d=new jspdf.jsPDF({compress:true}),l
  for(const o of sorted()){d.addPage();head();band(d,36,17,[[40,'Objektsnummer',o.nr],[64,'Fastighetsbeteckning',o.fast],[74,'Objektsadress',o.adr]]);line(d);d.rect(16,53,178,112);
   if(o.foto){const s=o.foto,p=d.getImageProperties(s),k=Math.min(170/p.width,104/p.height),w=p.width*k,h=p.height*k;d.addImage(s,'JPEG',105-w/2,109-h/2,w,h,o.id,'FAST')}else txt(d,'Foto saknas',105,110,{s:14,c:[138,47,92],a:'center'});
   const c=calc(o);d.rect(16,165,89,88);d.rect(105,165,89,88);['typ','und','stom','fas','grl','grk','sko','kan'].forEach((k,i)=>txt(d,N[k]+': '+(o[k]||'saknas')+(k==='und'&&o.und?` (${o.sak||'bedömd'})`:''),19,173+i*8.6,{w:84}));if(o.satt)txt(d,'Befintliga sättningsskador, faktor 0,8',19,173+8*8.6);if(o.kom?.trim()){const l=d.splitTextToSize('Kommentar: '+o.kom.trim().replace(/\s+/g,' '),178);txt(d,l.slice(0,6).join('\n'),16,259,{s:9,w:178})}
-  [['Besiktningsomfattning',o.bes||'saknas'],['Provtryckning',o.prov],['Vibrationsmätning',o.mat],['Riktvärden för vibrationer',''],['Sprängning V10',rnd(c.v)+' mm/s'],['Schaktning, pålning, spontning Vmax',rnd(c.s)+' mm/s'],['Packning Vmax',rnd(c.p)+' mm/s']].forEach(([a,b],i)=>{const yy=173+i*12.4;txt(d,a,108,yy,{w:64,b:i===3});txt(d,b,191,yy,{a:'right',b:i>3});if(i<6){line(d);d.line(105,yy+5,194,yy+5)}})}
+  [['Besiktningsomfattning',besV(o)||'saknas'],['Provtryckning',o.prov],['Vibrationsmätning',o.mat],['Riktvärden för vibrationer',''],['Sprängning V10',rnd(c.v)+' mm/s'],['Schaktning, pålning, spontning Vmax',rnd(c.s)+' mm/s'],['Packning Vmax',rnd(c.p)+' mm/s']].forEach(([a,b],i)=>{const yy=173+i*12.4;txt(d,a,108,yy,{w:64,b:i===3});txt(d,b,191,yy,{a:'right',b:i>3});if(i<6){line(d);d.line(105,yy+5,194,yy+5)}})}
  foot(d);return[d,fname(S.projekt.nr,'Bilaga 1',ymd(dat))+'.pdf','Bilaga 1 är klar']};
 const protPdf=async()=>{await lib();const d=new jspdf.jsPDF({compress:true}),lg=await logo(),o=get(po),p=S.prot[po]||{fas:[],rooms:[]},PJ=S.projekt,SG=inf().sign||PJ.sign,KT=tfKort(phase),vis=l=>(l||[]).filter(m=>m.p<=phase),all=[...p.fas.map(f=>f.marks),...p.rooms.flatMap(r=>Object.values(r.c))].flat();
  const top=()=>d.addImage(lg,'JPEG',154,11,40,5.46,'lg');top();
