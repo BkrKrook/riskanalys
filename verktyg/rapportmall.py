@@ -1,9 +1,9 @@
-# Bygger in Videntes Word-mallar för riskanalys i index.html.
+# Bygger in Videntes Word-mallar för riskanalys i src/mall.js.
 #
 # Kör från repots rot, med sökvägarna till Eriks två mallar:
 #   python3 verktyg/rapportmall.py SPRÄNGNING.docx PÅLNING.docx
 #
-# Skriptet ersätter allt mellan /*MALL*/ och /*SLUT MALL*/ i index.html.
+# Skriptet skriver om src/mall.js. Kör sedan npm run bygg.
 # Mallarna själva läggs aldrig i repot. Det som byggs in är mallens text och format,
 # utan exempelbilder, SharePoint-uppgifter och namn på den som sparade mallen.
 # Figur 3 byts mot verktyg/figur3_Fd.png, där lera och morän har rätt värden.
@@ -248,9 +248,7 @@ def main(sp_path, pa_path):
     data = {'h4': h4, 'skal': ut, 'rels': rx, 'ct': ct, 'item5': item5, 'head': head, 'tail': tail,
             'sp': sek(sp), 'pa': sek(pa), 'x': extra(sp), 'anl': ANL}
     js = 'const MALL=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';'
-    h = open('index.html', encoding='utf-8').read()
-    a, b = h.index('/*MALL*/') + len('/*MALL*/'), h.index('/*SLUT MALL*/')
-    open('index.html', 'w', encoding='utf-8').write(h[:a] + js + h[b:])
+    open('src/mall.js', 'w', encoding='utf-8').write(js + '\n')
     print('Mallen är inbyggd: %d kB' % (len(js.encode()) // 1024))
 
 

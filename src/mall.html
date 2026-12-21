@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riskanalys och besiktning</title>
+<meta name="claude:search" content="Prototyp av ett fältverktyg för riskanalys av markvibrationer och besiktning av byggnader. Man ritar planerade arbeten på ett flygfoto med skala, får riskzoner i meter, placerar numrerade objekt, fyller i byggnadsuppgifter, får riktvärden uträknade, kopierar en åtgärdstabell, sätter riskavstånd med förslag från tidigare uppdrag, ritar sprickor på fasadfoton och i rumsrutor, och skapar bilaga med foton och besiktningsprotokoll som PDF. Startar tom. Plommonfärgad topplist, karta till vänster och formulär till höger.">
+<meta name="theme-color" content="#36223D"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Riskanalys">
+<style>
+{{STIL}}</style></head><body>
+<header><div class="top"><div class="logo" role="img" aria-label="Videntes"></div><h1 id="proj"></h1></div>
+<nav aria-label="Vyer"><button data-tab="hem">Alla projekt</button><button data-tab="karta">Karta</button><button data-tab="tabell">Åtgärder</button><button data-tab="rapport">Rapport</button><button data-tab="avis">Avisering</button><button data-tab="besikt">Besiktning</button><button data-tab="ver">Versioner<span class="n" id="vn" hidden></span></button></nav></header>
+<div class="proto stop row sp" id="nyv" hidden><span>Det finns en ny version av appen.</span><button id="nyvb">Ladda ny version</button></div><div class="proto" id="info">Prototyp. Det du fyller i sparas bara i den här webbläsaren.</div>
+<main id="app"></main>
+<dialog id="ed" aria-labelledby="edt">
+<div class="bar"><div class="row sp"><h3 id="edt"></h3><div class="row"><button id="tzut" aria-label="Zooma ut">−</button><button id="tzin" aria-label="Zooma in">+</button><button class="pri" id="edok">Klar</button></div></div><div class="seg edp" id="edp" style="margin-top:8px"></div></div>
+<div class="pad"><svg id="eds"></svg></div>
+<div class="bar"><div class="row"><button id="tpen">Penna</button><button id="tsud">Sudda</button><button id="tund">Ångra</button><label class="chk"><input type="checkbox" id="ponly">Bara digital penna ritar</label></div><div class="codes" id="codes"></div><div class="codes" id="syms" role="group" aria-label="Symboler"></div><div class="row sp" style="align-items:center"><p class="mut" id="chelp"></p><button id="tkod" aria-expanded="false" aria-controls="ktab">Alla koder</button></div><div id="ktab" hidden><input id="ksok" type="search" placeholder="Sök, till exempel spricka" aria-label="Sök kod" autocomplete="off"><div class="ktab" id="klst"></div></div></div>
+</dialog>
+<dialog id="stopp" aria-labelledby="stt"><h2 id="stt">Ladda ner filen innan du börjar</h2><p style="margin-top:10px">Du har öppnat filen på ett ställe där inget kan sparas, till exempel i förhandsvisningen i Teams eller OneDrive.</p><ol><li>Ladda ner filen. I OneDrive är det nedåtpilen längst upp.</li><li>Öppna den nedladdade filen från datorn i Edge eller Chrome.</li></ol><button id="stok">Titta utan att spara</button></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script data-lib>{{JSPDF}}</script>
+<script>
+{
+{{APP}}}
+</script></body></html>
