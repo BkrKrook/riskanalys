@@ -11,31 +11,35 @@ Fältverktyg för Videntes. Appen följer ett projekt från karta till protokoll
 
 ## Så är det byggt
 
-- `index.html` är hela appen, med jsPDF och Word-mallarna inbyggda. Ingen server och inget byggsteg.
-- Projekten sparas bara i webbläsaren (IndexedDB) på den egna enheten.
+- `src/` är koden, uppdelad efter område. Ändra här.
+- `index.html` är hela appen i en fil och byggs av `src/`. Ändra den aldrig för hand.
+- Projekten sparas bara i webbläsaren (IndexedDB) på den egna enheten. Fotona ligger för sig i databasen, se `src/lagring.js`.
 - `sw.js` gör att appen öppnas utan täckning.
 - `verktyg/rapportmall.py` bygger in nya Word-mallar.
 
-## Testa
+## Ändra och testa
 
 Kräver Node 22.
 
 ```
 npm ci
 npx playwright install chromium
+npm run bygg
 npm run lint
 npm test
 ```
 
-GitHub kör samma kontroller på varje pull request och på `main`.
+`npm run format` rättar formateringen. GitHub kör alla kontroller i Chromium och i Safaris motor (WebKit) på varje pull request och på `main`.
 
 ## Publicera
 
-1. Höj versionen på båda ställena: `VER` i `index.html` och `version.txt`. Testet stoppar om de skiljer sig åt.
-2. Slå ihop till `main`. GitHub Pages publicerar.
+1. Höj versionen i `version.txt`.
+2. Kör `npm run bygg`. Testet stoppar om `index.html` inte stämmer med `src/`.
+3. Slå ihop till `main`. GitHub Pages publicerar.
 
 ## Regler som inte får brytas
 
 - Alla äldre projektfiler med `"v":2` ska gå att öppna. Saknade fält fylls i av `nor`.
 - Text från användaren går genom `esc` i html, `xe` i Word och `nyPdf` i PDF.
 - Ett nytt fält med fri text läggs till i `FRI`. Annars går projektfilen inte att öppna om texten innehåller `<`, `>` eller `"`.
+- Efter 2026-12-21c har databasen fotona för sig. En äldre version av appen visar då inga foton, så backa inte till en version före den.

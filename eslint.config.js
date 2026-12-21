@@ -15,10 +15,20 @@ module.exports = [
   { files: ['index.html'], plugins: { app: { processors: { skript: appskript } } }, processor: 'app/skript' },
   {
     files: ['index.html/*.js'],
-    languageOptions: { sourceType: 'script', ecmaVersion: 'latest', globals: { ...globals.browser, jspdf: 'readonly' } },
+    languageOptions: {
+      sourceType: 'script',
+      ecmaVersion: 'latest',
+      globals: { ...globals.browser, jspdf: 'readonly' },
+    },
     rules: {
-      'no-undef': 'error', 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }], 'no-dupe-keys': 'error',
-      'no-const-assign': 'error', 'no-redeclare': 'error', 'no-unreachable': 'error', 'no-dupe-else-if': 'error', 'use-isnan': 'error',
+      'no-undef': 'error',
+      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
+      'no-dupe-keys': 'error',
+      'no-const-assign': 'error',
+      'no-redeclare': 'error',
+      'no-unreachable': 'error',
+      'no-dupe-else-if': 'error',
+      'use-isnan': 'error',
     },
   },
 ];
