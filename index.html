@@ -1615,7 +1615,7 @@ let nosave = false,
 /* osparat: ändrat efter senaste projektfil (sparad) och senaste kopian av alla projekt (kopiaT) */
 const osaker = s => !!s.andr && s.andr > [s.sparad || '', kopiaT].sort().at(-1);
 /* version: samma text står i version.txt. Ändras vid varje publicering så att appen kan se att en nyare version finns */
-const VER = '2026-12-22a';
+const VER = '2026-12-22b';
 $('#info').textContent += ' Version ' + VER + '.';
 const INFO = $('#info').textContent,
   info = t => {
@@ -2489,10 +2489,22 @@ const mott = o => {
     ...g.fler.map(x => ({ ...x, namn: x.namn.trim() || n })),
   ];
 };
-const viaA = (o, k = phase) => (mott(o).some(m => mejl(m.epost)) && avi(o, k).via !== 'post' ? 'e-post' : 'post');
+// kontaktpersonen, till exempel en förvaltare, ligger i o.ag.kon. Har den e-post går mejlen dit, och till ägaren bara om agm är ikryssat.
+// Kontaktpersonen har ingen postadress, så brev går alltid till ägaren
+const KON0 = { namn: '', titel: '', tel: '', epost: '', agm: false },
+  konv = o => (agv(o).kon ? { ...KON0, ...agv(o).kon } : null),
+  konN = o =>
+    [konv(o)?.namn, konv(o)?.titel]
+      .map(x => String(x || '').trim())
+      .filter(Boolean)
+      .join(', '),
+  konM = o => mejl(konv(o)?.epost),
+  konBara = o => konM(o) && !konv(o).agm;
+const mejlM = o => [...(konM(o) ? [konv(o)] : []), ...mott(o).slice(konBara(o) ? 1 : 0)];
+const viaA = (o, k = phase) => (mejlM(o).some(m => mejl(m.epost)) && avi(o, k).via !== 'post' ? 'e-post' : 'post');
 const kanal = (o, k = phase) => {
   const e = viaA(o, k) === 'e-post',
-    l = mott(o);
+    l = e ? mejlM(o) : mott(o);
   return { mail: l.filter(m => e && mejl(m.epost)), brev: l.filter(m => !(e && mejl(m.epost))) };
 };
 const avL = () => {
@@ -2599,7 +2611,7 @@ const avM = (o, k = phase) => {
       ['ort', 'postort'],
     ])
       if (!String(b[f] || '').trim() && !m.includes(t)) m.push(t);
-  if (mott(o).some(x => x.epost && !mejl(x.epost))) m.push('giltig e-postadress');
+  if ([...mott(o), konv(o)].some(x => x?.epost && !mejl(x.epost))) m.push('giltig e-postadress');
   return m;
 };
 // antalet följer de ifyllda namnen tills det ändras för hand
@@ -2684,16 +2696,39 @@ const avN = () => {
 const agC = o => {
   const g = agv(o),
     f = g.fler.length;
-  return `<button class="lank" data-ag="${o.id}" aria-expanded="${agO === o.id}">${esc(agN(o) || (S.ark ? 'Ägare saknas' : 'Lägg till ägare'))}</button><br><small class="mut">${esc([g.epost, g.tel].filter(Boolean).join(', '))}${f ? `${g.epost || g.tel ? '<br>' : ''}+ ${f} ${f > 1 ? 'adresser' : 'adress'}` : ''}</small>`;
+  return `<button class="lank" data-ag="${o.id}" aria-expanded="${agO === o.id}">${esc(agN(o) || (S.ark ? 'Ägare saknas' : 'Lägg till ägare'))}</button><br><small class="mut">${esc([g.epost, g.tel].filter(Boolean).join(', '))}${f ? `${g.epost || g.tel ? '<br>' : ''}+ ${f} ${f > 1 ? 'adresser' : 'adress'}` : ''}${konv(o) ? `<br>Kontakt: ${esc(konN(o) || konv(o).epost || konv(o).tel || 'uppgifter saknas')}` : ''}</small>`;
 };
 const viC = o => {
-  const har = mott(o).some(m => mejl(m.epost)),
+  const har = mejlM(o).some(m => mejl(m.epost)),
     v = viaA(o),
     k = kanal(o);
   return `<select data-v="${o.id}:via" aria-label="Utskick via, objekt ${esc(o.nr)}"><option${v === 'post' ? ' selected' : ''}>post</option><option${v === 'e-post' ? ' selected' : ''}${har ? '' : ' disabled'}>e-post</option></select>${k.mail.length && k.brev.length ? `<br><small class="mut">${k.mail.length} mejl och ${k.brev.length} brev</small>` : ''}${k.mail.length ? `<button data-ml="${o.id}" style="margin-top:6px">Öppna mejl</button>` : ''}`;
 };
 const fa = (t, da, v, x = '') =>
   `<label class="fld">${t}<input ${da} value="${esc(v)}" autocomplete="off" ${x}></label>`;
+const konT = o => {
+  const k = konv(o);
+  if (k.epost.trim() && !konM(o)) return '<span class="red">Adressen ser inte ut som en e-postadress.</span>';
+  if (!konM(o)) return 'Utan e-post går allt till ägaren, och kontaktpersonen står bara i protokollet.';
+  const t = k.agm ? 'både kontaktpersonen och ägaren' : 'kontaktpersonen, inte till ägaren';
+  return viaA(o) === 'post'
+    ? `Aviseringen går med post till ägaren, eftersom Utskick via är post. Protokollet mejlas till ${t}.`
+    : `Avisering och protokoll går till ${t}.`;
+};
+const konF = o => {
+  const k = konv(o);
+  return k
+    ? `<div class="box"><div class="row sp"><h3>Kontaktperson</h3><button data-kd="${o.id}">Ta bort kontaktpersonen</button></div><div class="inf">${[
+        ['namn', 'Namn'],
+        ['titel', 'Titel, till exempel förvaltare'],
+        ['tel', 'Telefon', 'type="tel"'],
+        ['epost', 'E-post', 'type="email"'],
+      ]
+        .map(([f, t, x = '']) => fa(t, `id="kon-${f}" data-kf="${o.id}:${f}"`, k[f], x + ' maxlength="60"'))
+        .join('')}</div>
+<label class="chk"><input type="checkbox" id="kon-agm" data-kf="${o.id}:agm"${k.agm ? ' checked' : ''}>Skicka även till ägaren</label><p class="mut" id="kon-t">${konT(o)}</p></div>`
+    : '';
+};
 const agF = o => {
   const g = agv(o),
     f = (k, t, x) => fa(t, `id="g-${k}" data-g="${o.id}:${k}"`, g[k], x);
@@ -2712,8 +2747,8 @@ ${g.fler
         .map(([k, t]) => fa(t, `id="x-${i}-${k}" data-x="${o.id}:${i}:${k}"`, x[k]))
         .join('')}</div></div>`,
   )
-  .join('')}
-<div class="row" style="margin-top:14px"><button class="pri" data-ag="${o.id}">Klar</button><button data-xn="${o.id}">Lägg till ytterligare adress</button></div></td></tr>`;
+  .join('')}${konF(o)}
+<div class="row" style="margin-top:14px"><button class="pri" data-ag="${o.id}">Klar</button>${g.kon ? '' : `<button data-kn="${o.id}">Lägg till kontaktperson</button>`}<button data-xn="${o.id}">Lägg till ytterligare adress</button></div></td></tr>`;
 };
 const vAv = () => {
   if (!S.objs.length) return '<h2>Inga objekt att avisera</h2><p>Lägg först till ett objekt på kartan.</p>';
@@ -2779,6 +2814,7 @@ const avUpp = () => {
     const s = $('#ma-' + o.id);
     if (s && !s.contains(document.activeElement)) s.innerHTML = maC(o);
   }
+  if ($('#kon-t') && get(agO)) $('#kon-t').innerHTML = konT(get(agO));
   $('#avn').textContent = avN();
   $('#avp').innerHTML = avPh();
   const f = $('#forh');
@@ -3401,8 +3437,10 @@ const protFel = () => {
   toast(k.replace(/<[^>]*>/g, '').replace('Kvar att fylla i:', 'Fyll i först:'));
   return true;
 };
+// Skickat via när bara kontaktpersonen får protokollet
+const VIAK = 'e-post till kontaktperson';
 const pmTill = o =>
-  mott(o)
+  mejlM(o)
     .map(m => String(m.epost || '').trim())
     .filter(mejl);
 const peT = o => {
@@ -3412,7 +3450,9 @@ const peT = o => {
     ? '<span class="red">Adressen ser inte ut som en e-postadress.</span>'
     : 'Sparas på fastighetskortet.' +
         (pmTill(o).length ? '' : ' Har ägaren ingen e-post? Välj Skapa protokoll för post.') +
-        (f.length ? ' Protokollet skickas även till ' + esc(f.join(', ')) + '.' : '');
+        (f.length
+          ? ` Protokollet skickas ${konBara(o) ? '' : 'även '}till ${esc(f.join(', '))}${konBara(o) ? ', inte till ägaren' : ''}.`
+          : '');
 };
 let pm = null;
 const pmBox = () => {
@@ -3431,19 +3471,20 @@ const pmKlar = t => {
   const p = pm;
   pm = null;
   if (S.id === p.s) {
-    parkSpara(p.fil, { oid: p.id, onr: get(p.id)?.nr || '', ph: p.ph, sk: p.d, via: 'e-post', till: p.till }).then(
-      ok => {
-        if (ok && tab === 'besikt') render();
-      },
-    );
+    parkSpara(p.fil, { oid: p.id, onr: get(p.id)?.nr || '', ph: p.ph, sk: p.d, via: p.via, till: p.till }).then(ok => {
+      if (ok && tab === 'besikt') render();
+    });
     const i = (((S.prot[p.id] ??= { fas: [], rooms: [] }).info ??= {})[p.ph] ??= {});
     tick('i' + p.ph, S.prot[p.id]);
     i.sk = p.d;
-    i.via = 'e-post';
+    i.via = p.via;
     save();
     render();
   }
-  toast(t + ` Skickat till ägaren är ifyllt med ${p.d}.${mem ? '' : ' Protokollet är sparat i appen.'}`);
+  toast(
+    t +
+      ` Skickat till ägaren är ifyllt med ${p.d}${p.via === VIAK ? ' och Skickat via med ' + VIAK : ''}.${mem ? '' : ' Protokollet är sparat i appen.'}`,
+  );
 };
 /* flera besiktningsmän: delobjekt (till exempel Lgh 1001, Allmänna utrymmen) och ändringstider per del (ch) och borttagna delar (bort), så att objektfiler kan slås ihop */
 const tick = (u, p = prot()) => {
@@ -3592,6 +3633,7 @@ const AGN = {
   ort: 'ort',
   tel: 'telefon',
   epost: 'e-post',
+  kon: 'kontaktperson',
 };
 const objOk = s =>
   s.v === 2 &&
@@ -3633,7 +3675,9 @@ const miData = () => {
   const o = get(mi.oid),
     { ut, n } = slaIhop(S.prot[o.id] || { fas: [], rooms: [] }, mi.s.prot),
     ag = Object.entries(mi.s.ag || {}).filter(
-      ([k, v]) => AGN[k] && typeof v === 'string' && v.trim() && !String(agv(o)[k] || '').trim(),
+      ([k, v]) =>
+        AGN[k] &&
+        (k === 'kon' ? v && !agv(o).kon : typeof v === 'string' && v.trim() && !String(agv(o)[k] || '').trim()),
     ),
     rb = (mi.s.rumsb || []).filter(e => e?.s && e.b && !RUM.some(x => x[0] === e.s) && !rumsb().some(x => x.s === e.s));
   return { o, ut, n, ag, rb };
@@ -3762,10 +3806,10 @@ const vBes = () => {
     .join('')}</select></label><div class="seg" role="group" aria-label="Skede">${segs(1)}</div></div>
 <div class="ph" id="ph">${phHtml()}</div>
 <div style="margin-top:14px">${pjBox(!S.projekt.nr || !S.projekt.sign)}</div>
-<div class="inf">${INF.map(([k, t, ty]) => `<label class="fld">${t}${ty === 's' ? `<select id="i-${k}" data-i="${k}"><option></option>${(k === 'via' ? ['e-post', 'post'] : ['in- och utvändig', 'utvändig']).map(v => `<option${v === inf()[k] ? ' selected' : ''}>${v}</option>`).join('')}</select>` : `<input type="${ty}" id="i-${k}" data-i="${k}" value="${esc(inf()[k])}" autocomplete="off"${k === 'sign' ? ` placeholder="${esc(S.projekt.sign)}" maxlength="6" autocapitalize="characters"` : ''}>`}</label>`).join('')}</div>
+<div class="inf">${INF.map(([k, t, ty]) => `<label class="fld">${t}${ty === 's' ? `<select id="i-${k}" data-i="${k}"><option></option>${(k === 'via' ? ['e-post', ...(konv(o) || inf().via === VIAK ? [VIAK] : []), 'post'] : ['in- och utvändig', 'utvändig']).map(v => `<option${v === inf()[k] ? ' selected' : ''}>${v}</option>`).join('')}</select>` : `<input type="${ty}" id="i-${k}" data-i="${k}" value="${esc(inf()[k])}" autocomplete="off"${k === 'sign' ? ` placeholder="${esc(S.projekt.sign)}" maxlength="6" autocapitalize="characters"` : ''}>`}</label>`).join('')}</div>
 ${planT(o)}<label class="chk"><input type="checkbox" id="i-prov" data-i="prov"${inf().prov ? ' checked' : ''}>Provtryckning utförd</label><label class="chk"><input type="checkbox" id="i-foto" data-i="foto"${fotoOn(phase, p) ? ' checked' : ''}>Foto taget</label>${phase ? '' : `<label class="chk"><input type="checkbox" id="i-vib" data-i="vib"${inf().vib ? ' checked' : ''}>Vibrationsmätning ok</label>`}${phase ? `<label class="chk"><input type="checkbox" id="i-ingen" data-i="ingen"${inf().ingen ? ' checked' : ''}>Ingen förändring sedan förra besiktningen</label>` : '<p class="mut" id="ingen-t" style="margin:4px 0 0">Ingen förändring kryssar du i när du har valt Mellanbesiktning eller Efterbesiktning.</p>'}
 <label class="fld" style="margin:6px 0 12px">Anmärkning på försättsbladet<textarea id="i-anm" data-i="anm" maxlength="280" rows="2">${esc(inf().anm)}</textarea></label>
-<label class="fld" style="margin:0 0 12px;max-width:460px">Ägarens e-post<input type="email" id="pe" data-pe="${o.id}" value="${esc(agv(o).epost)}" autocomplete="off"><small class="mut" id="pe-t">${peT(o)}</small></label>
+${konv(o) ? `<p id="kon-b" style="margin:0 0 12px"><b>Kontaktperson:</b> ${esc([konN(o), konv(o).tel, konv(o).epost].filter(Boolean).join(', ') || 'uppgifter saknas')}</p>` : ''}<label class="fld" style="margin:0 0 12px;max-width:460px">Ägarens e-post<input type="email" id="pe" data-pe="${o.id}" value="${esc(agv(o).epost)}" autocomplete="off"><small class="mut" id="pe-t">${peT(o)}</small></label>
 <div class="row"><button data-a="start">Sätt datum och tid till nu</button><button class="pri" data-a="protpdf">Skapa protokoll (PDF)</button><button data-a="protmail">Skapa och maila protokoll</button><button data-a="protpost">Skapa protokoll för post</button></div><p class="mut" id="kvar" style="margin-top:8px">${kvar()}</p>${pmBox()}${parkBox()}
 ${p.fran ? `<div class="box"><h3>Hämtat från en tidigare besiktning</h3><p style="margin:6px 0">Fasader och rum kommer från ${franT(p.fran)}${p.fran.datum ? ', ' + SK[tfBas(p.fran.k)] + ' ' + p.fran.datum : ''}. Alla äldre markeringar är nu svarta, som förbesiktning. Gå igenom dem på plats och sudda det som inte stämmer.</p><label class="chk"><input type="checkbox" id="koll" data-koll="1"${p.koll ? ' checked' : ''}>Markeringarna är kontrollerade på plats</label></div>` : ''}
 <div class="row sp" style="margin-top:22px"><h2>Fasader</h2><div class="row"><label class="file">Lägg till foto<input type="file" id="ffas" accept="image/*" multiple></label></div></div>
@@ -4463,6 +4507,20 @@ const protPdf = async () => {
     'Fastighetsägare',
     [ag.namn, ag.namn && ag.gata, ag.namn && (ag.pnr + ' ' + ag.ort).trim()].filter(Boolean).join('\n'),
   );
+  const kp = konv(o),
+    kr = kp ? [konN(o), kp.tel, kp.epost].filter(Boolean) : [];
+  if (kr.length) {
+    txt(d, 'Kontaktperson', 107, 62.5, { s: 7.5, c: GR });
+    kr.forEach((t, i) => {
+      let s = 9;
+      for (; s > 5; s -= 0.5) {
+        d.setFont('helvetica', 'normal');
+        d.setFontSize(s);
+        if (d.getTextWidth(t) <= 85) break;
+      }
+      txt(d, t, 107, 66.3 + i * 3.7, { s });
+    });
+  }
   cell(16, 75, 89, 15, 'Telefon och e-post', [agv(o).tel, agv(o).epost].filter(Boolean).join('\n'));
   cell(105, 75, 89, 15, 'Anledning till besiktning', PJ.anl || '');
   [
@@ -6001,16 +6059,18 @@ const A = {
       g = { sk: i.sk, via: i.via },
       d = today(),
       n = tfBest(phase),
-      s = avsV();
+      s = avsV(),
+      via = konBara(o) ? VIAK : 'e-post';
     try {
       i.sk = d;
-      i.via = 'e-post';
+      i.via = via;
       const [pdf, name] = await protPdf();
       pm = {
         s: S.id,
         id: po,
         ph: phase,
         d,
+        via,
         till,
         fil: new File([pdf.output('blob')], name, { type: 'application/pdf' }),
         amne: `Protokoll från ${n}, ${o.adr || o.fast}`,
@@ -6247,6 +6307,21 @@ $('#app').onclick = e => {
     render();
     return toast('Adressen är borttagen.', true);
   }
+  if (d.kn) {
+    const o = get(d.kn);
+    o.ag = { ...agv(o), kon: { ...KON0 } };
+    save();
+    render();
+    return $('#kon-namn').focus({ preventScroll: true });
+  }
+  if (d.kd) {
+    const o = get(d.kd);
+    keep();
+    o.ag = { ...o.ag, kon: null };
+    save();
+    render();
+    return toast('Kontaktpersonen är borttagen.', true);
+  }
   if (d.op) return oppna(d.op);
   if (d.oo) return oppna(...d.oo.split(':'));
   if (d.ark) return flytta(d.ark, true);
@@ -6393,6 +6468,15 @@ $('#app').oninput = e => {
       o = get(id);
     o.ag.fler[i][f] = t.value;
     save();
+    $('#vi-' + id).innerHTML = viC(o);
+    return avUpp();
+  }
+  if (d.kf) {
+    const [id, f] = d.kf.split(':'),
+      o = get(id);
+    o.ag = { ...agv(o), kon: { ...konv(o), [f]: t.type === 'checkbox' ? t.checked : t.value } };
+    save();
+    $('#an-' + id).innerHTML = agC(o);
     $('#vi-' + id).innerHTML = viC(o);
     return avUpp();
   }

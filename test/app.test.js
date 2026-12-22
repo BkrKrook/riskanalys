@@ -64,7 +64,7 @@ test('alla flikar visas utan fel, och ett objekt går att lägga till med klick'
 test('projektfil: citattecken och < i alla textfält överlever, och blir aldrig html', async () => {
   const p = await nyttProjekt(),
     X = `"'<b class=intrang>&amp;`;
-  await p.T(`(()=>{const o=S.objs[0],X=${JSON.stringify(X)};for(const k in S.projekt)S.projekt[k]=X;Object.assign(o,{fast:X,adr:X,kom:X,fran:{titel:X,nr:X},ag:{...AG0,fn:X,en:X,gata:X,pnr:X,ort:X,tel:X,epost:X,fler:[{namn:X,gata:X,pnr:X,ort:X,epost:X}]},av:{0:{datum:'2026-01-01',start:'08:00',slut:'09:00',nar:'2026-01-01T08:00',skm:X}}});
+  await p.T(`(()=>{const o=S.objs[0],X=${JSON.stringify(X)};for(const k in S.projekt)S.projekt[k]=X;Object.assign(o,{fast:X,adr:X,kom:X,fran:{titel:X,nr:X},ag:{...AG0,fn:X,en:X,gata:X,pnr:X,ort:X,tel:X,epost:X,fler:[{namn:X,gata:X,pnr:X,ort:X,epost:X}],kon:{namn:X,titel:X,tel:X,epost:X,agm:true}},av:{0:{datum:'2026-01-01',start:'08:00',slut:'09:00',nar:'2026-01-01T08:00',skm:X}}});
     S.avs={ul:X,epost:X,tel:X,man1:X};S.brev={0:X+brevD(0)};S.risk={omf:'liten',und:'berg',mot:X,ok:{date:'2026-01-01',sign:X}};S.rumsb=[{s:'ZZ',b:X}];
     S.prot.io1={fas:[],rooms:[{id:'ir1',namn:X,c:{},anm:X}],delar:[{id:'id1',namn:X,datum:'',sign:X}],info:{0:{anm:X,narv:X,vader:X,temp:X,sign:X}}};
     S.rap={typ:'',av:{},txt:{va:X},kont:{vib:[{namn:X,person:X,roll:X,tel:X,epost:X}]},egna:[{id:'ie1',g:'ovan',t:X,text:X,rv:X}],pk:{pkNamn:X}};A.faststall();A.issue();S.objs[0].typ='bro';S.orsak={io1:X};save()})()`);
@@ -171,6 +171,98 @@ test('mejlen slutar före hälsning och signatur, brevet har dem kvar', async ()
   const prot = await p.T('pm.text');
   assert.match(prot, /uppdragsledare Ulla Ek via [^\n]*\.$/);
   assert.doesNotMatch(prot, /hälsning|Videntes vibrations/);
+});
+
+// ägare med och utan e-post, och en förvaltare
+const MED_KONTAKT = `S.avs={ul:'Ulla Ek',epost:'ulla@firma.se',tel:'010',man1:'Bo Ek'};
+  Object.assign(S.objs[0],{ag:{...AG0,fn:'Bolaget',samma:true,pnr:'111 11',ort:'Orten',epost:'bolag@mejl.se',kon:{namn:'Eva Al',titel:'förvaltare',tel:'070-1',epost:'eva@mejl.se',agm:false}},
+    av:{0:{datum:'2027-01-20',start:'08:00',slut:'09:00',man:'1'}}})`;
+
+test('kontaktperson: får utskicken i stället för ägaren, eller tillsammans med ägaren', async () => {
+  const p = await nyttProjekt();
+  await p.T(MED_KONTAKT);
+  const vem = async (agar, kon, via = '') => {
+    await p.T(
+      `(()=>{const o=S.objs[0];o.ag.epost='${agar}';Object.assign(o.ag.kon,${JSON.stringify(kon)});o.av[0].via='${via}'})()`,
+    );
+    return p.T(
+      `(()=>{const o=S.objs[0],k=kanal(o);return[k.mail.map(x=>x.epost).join(),k.brev.map(x=>x.namn).join(),pmTill(o).join(),avM(o).join()]})()`,
+    );
+  };
+  const eva = { epost: 'eva@mejl.se', agm: false },
+    bada = { ...eva, agm: true };
+  // [aviseringsmejl till, brev till, protokollmejl till, det som saknas]
+  assert.deepEqual(await vem('bolag@mejl.se', eva), ['eva@mejl.se', '', 'eva@mejl.se', '']);
+  assert.deepEqual(await vem('', eva), ['eva@mejl.se', '', 'eva@mejl.se', '']);
+  assert.deepEqual(await vem('bolag@mejl.se', bada), [
+    'eva@mejl.se,bolag@mejl.se',
+    '',
+    'eva@mejl.se,bolag@mejl.se',
+    '',
+  ]);
+  assert.deepEqual(await vem('', bada), ['eva@mejl.se', 'Bolaget', 'eva@mejl.se', '']);
+  assert.deepEqual(await vem('bolag@mejl.se', eva, 'post'), ['', 'Bolaget', 'eva@mejl.se', '']);
+  assert.deepEqual(await vem('bolag@mejl.se', { epost: '' }), ['bolag@mejl.se', '', 'bolag@mejl.se', '']);
+  assert.deepEqual(await vem('', { epost: '' }), ['', 'Bolaget', '', '']);
+  assert.equal((await vem('bolag@mejl.se', { epost: 'eva@' }))[3], 'giltig e-postadress');
+  // en ytterligare adress får fortfarande sitt
+  await vem('bolag@mejl.se', eva);
+  await p.T(`S.objs[0].ag.fler=[{namn:'Cia',gata:'G',pnr:'1',ort:'O',epost:'cia@mejl.se'}]`);
+  assert.deepEqual(await p.T('kanal(S.objs[0]).mail.map(x=>x.epost)'), ['eva@mejl.se', 'cia@mejl.se']);
+});
+
+test('kontaktperson: protokollet visar kontakten och vem det skickades till', async () => {
+  const p = await nyttProjekt();
+  await p.T(MED_KONTAKT);
+  await p.T(
+    `(async()=>{HTMLAnchorElement.prototype.click=()=>{};for(const[k]of INF)inf()[k]||='1';tab='besikt';render();await A.protmail()})()`,
+  );
+  assert.match(await p.innerText('#app'), /Kontaktperson: Eva Al, förvaltare, 070-1, eva@mejl.se/);
+  assert.match(await p.innerText('#pe-t'), /skickas till eva@mejl.se, inte till ägaren/);
+  assert.deepEqual(await p.T('pm.till'), ['eva@mejl.se']);
+  await p.T('A.pmfil()');
+  assert.equal(await p.inputValue('#i-via'), 'e-post till kontaktperson');
+  assert.match(await p.innerText('#toast'), /Skickat via med e-post till kontaktperson/);
+  const rader = (await pdf(p, 'protPdf()')).flatMap(t => t.rader);
+  for (const r of ['Kontaktperson', 'Eva Al, f\xf6rvaltare', '070-1', 'eva@mejl.se', 'Bolaget', 'bolag@mejl.se'])
+    assert.ok(rader.includes(r), r);
+  assert.ok(rader.some(r => /^\d{4}-\d\d-\d\d via e-post till kontaktperson$/.test(r)));
+  // utan kontaktperson är protokollet som förut
+  await p.T('S.objs[0].ag.kon=null');
+  assert.ok(!(await pdf(p, 'protPdf()')).flatMap(t => t.rader).includes('Kontaktperson'));
+});
+
+test('kontaktperson: läggs till, ändras och tas bort under Avisering, och följer med i objektfilen', async () => {
+  const p = await nyttProjekt();
+  await p.T(MED_KONTAKT + `;S.objs[0].ag.kon=null;tab='avis';agO='io1';render()`);
+  await p.click('[data-kn]');
+  assert.match(await p.innerText('#kon-t'), /Utan e-post går allt till ägaren/);
+  await p.fill('#kon-namn', 'Eva Al');
+  await p.fill('#kon-titel', 'vaktmästare');
+  await p.fill('#kon-epost', 'eva@');
+  assert.match(await p.innerText('#kon-t'), /ser inte ut som/);
+  await p.fill('#kon-epost', 'eva@mejl.se');
+  assert.equal(await p.innerText('#kon-t'), 'Avisering och protokoll går till kontaktpersonen, inte till ägaren.');
+  await p.check('#kon-agm');
+  assert.equal(await p.innerText('#kon-t'), 'Avisering och protokoll går till både kontaktpersonen och ägaren.');
+  await p.selectOption('[data-v="io1:via"]', 'post');
+  assert.match(await p.innerText('#kon-t'), /post till ägaren/);
+  assert.match(await p.innerText('#an-io1'), /Kontakt: Eva Al, vaktmästare/);
+  assert.equal(await p.locator('[data-kn]').count(), 0);
+  const kon = await p.T('(async()=>{save();await flush();return (await DB.get("itest")).objs[0].ag.kon})()');
+  assert.deepEqual(kon, { namn: 'Eva Al', titel: 'vaktmästare', tel: '', epost: 'eva@mejl.se', agm: true });
+  await p.click('[data-kd]');
+  assert.equal(await p.T('konv(S.objs[0])'), null);
+  await p.click('#toast button');
+  assert.equal(await p.T('konv(S.objs[0]).namn'), 'Eva Al');
+  // objektfilen fyller i en kontaktperson som saknas, men skriver inte över en som finns
+  const slaIn = egen =>
+    p.T(
+      `(()=>{const o=S.objs[0];o.ag.kon=${JSON.stringify(egen)};mi={oid:'io1',s:{ag:{kon:${JSON.stringify(kon)}},prot:{fas:[],rooms:[]}}};A.mija();return konv(o).namn})()`,
+    );
+  assert.equal(await slaIn(null), 'Eva Al');
+  assert.equal(await slaIn({ namn: 'Egen' }), 'Egen');
+  assert.deepEqual(p.fel, []);
 });
 
 test('Word-rapporten tål dolda styrtecken från inklistrad text', async () => {

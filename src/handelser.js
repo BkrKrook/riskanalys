@@ -576,16 +576,18 @@ const A = {
       g = { sk: i.sk, via: i.via },
       d = today(),
       n = tfBest(phase),
-      s = avsV();
+      s = avsV(),
+      via = konBara(o) ? VIAK : 'e-post';
     try {
       i.sk = d;
-      i.via = 'e-post';
+      i.via = via;
       const [pdf, name] = await protPdf();
       pm = {
         s: S.id,
         id: po,
         ph: phase,
         d,
+        via,
         till,
         fil: new File([pdf.output('blob')], name, { type: 'application/pdf' }),
         amne: `Protokoll från ${n}, ${o.adr || o.fast}`,
@@ -822,6 +824,21 @@ $('#app').onclick = e => {
     render();
     return toast('Adressen är borttagen.', true);
   }
+  if (d.kn) {
+    const o = get(d.kn);
+    o.ag = { ...agv(o), kon: { ...KON0 } };
+    save();
+    render();
+    return $('#kon-namn').focus({ preventScroll: true });
+  }
+  if (d.kd) {
+    const o = get(d.kd);
+    keep();
+    o.ag = { ...o.ag, kon: null };
+    save();
+    render();
+    return toast('Kontaktpersonen är borttagen.', true);
+  }
   if (d.op) return oppna(d.op);
   if (d.oo) return oppna(...d.oo.split(':'));
   if (d.ark) return flytta(d.ark, true);
@@ -968,6 +985,15 @@ $('#app').oninput = e => {
       o = get(id);
     o.ag.fler[i][f] = t.value;
     save();
+    $('#vi-' + id).innerHTML = viC(o);
+    return avUpp();
+  }
+  if (d.kf) {
+    const [id, f] = d.kf.split(':'),
+      o = get(id);
+    o.ag = { ...agv(o), kon: { ...konv(o), [f]: t.type === 'checkbox' ? t.checked : t.value } };
+    save();
+    $('#an-' + id).innerHTML = agC(o);
     $('#vi-' + id).innerHTML = viC(o);
     return avUpp();
   }

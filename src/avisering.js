@@ -28,10 +28,22 @@ const mott = o => {
     ...g.fler.map(x => ({ ...x, namn: x.namn.trim() || n })),
   ];
 };
-const viaA = (o, k = phase) => (mott(o).some(m => mejl(m.epost)) && avi(o, k).via !== 'post' ? 'e-post' : 'post');
+// kontaktpersonen, till exempel en förvaltare, ligger i o.ag.kon. Har den e-post går mejlen dit, och till ägaren bara om agm är ikryssat.
+// Kontaktpersonen har ingen postadress, så brev går alltid till ägaren
+const KON0 = { namn: '', titel: '', tel: '', epost: '', agm: false },
+  konv = o => (agv(o).kon ? { ...KON0, ...agv(o).kon } : null),
+  konN = o =>
+    [konv(o)?.namn, konv(o)?.titel]
+      .map(x => String(x || '').trim())
+      .filter(Boolean)
+      .join(', '),
+  konM = o => mejl(konv(o)?.epost),
+  konBara = o => konM(o) && !konv(o).agm;
+const mejlM = o => [...(konM(o) ? [konv(o)] : []), ...mott(o).slice(konBara(o) ? 1 : 0)];
+const viaA = (o, k = phase) => (mejlM(o).some(m => mejl(m.epost)) && avi(o, k).via !== 'post' ? 'e-post' : 'post');
 const kanal = (o, k = phase) => {
   const e = viaA(o, k) === 'e-post',
-    l = mott(o);
+    l = e ? mejlM(o) : mott(o);
   return { mail: l.filter(m => e && mejl(m.epost)), brev: l.filter(m => !(e && mejl(m.epost))) };
 };
 const avL = () => {
@@ -138,7 +150,7 @@ const avM = (o, k = phase) => {
       ['ort', 'postort'],
     ])
       if (!String(b[f] || '').trim() && !m.includes(t)) m.push(t);
-  if (mott(o).some(x => x.epost && !mejl(x.epost))) m.push('giltig e-postadress');
+  if ([...mott(o), konv(o)].some(x => x?.epost && !mejl(x.epost))) m.push('giltig e-postadress');
   return m;
 };
 // antalet följer de ifyllda namnen tills det ändras för hand
@@ -223,16 +235,39 @@ const avN = () => {
 const agC = o => {
   const g = agv(o),
     f = g.fler.length;
-  return `<button class="lank" data-ag="${o.id}" aria-expanded="${agO === o.id}">${esc(agN(o) || (S.ark ? 'Ägare saknas' : 'Lägg till ägare'))}</button><br><small class="mut">${esc([g.epost, g.tel].filter(Boolean).join(', '))}${f ? `${g.epost || g.tel ? '<br>' : ''}+ ${f} ${f > 1 ? 'adresser' : 'adress'}` : ''}</small>`;
+  return `<button class="lank" data-ag="${o.id}" aria-expanded="${agO === o.id}">${esc(agN(o) || (S.ark ? 'Ägare saknas' : 'Lägg till ägare'))}</button><br><small class="mut">${esc([g.epost, g.tel].filter(Boolean).join(', '))}${f ? `${g.epost || g.tel ? '<br>' : ''}+ ${f} ${f > 1 ? 'adresser' : 'adress'}` : ''}${konv(o) ? `<br>Kontakt: ${esc(konN(o) || konv(o).epost || konv(o).tel || 'uppgifter saknas')}` : ''}</small>`;
 };
 const viC = o => {
-  const har = mott(o).some(m => mejl(m.epost)),
+  const har = mejlM(o).some(m => mejl(m.epost)),
     v = viaA(o),
     k = kanal(o);
   return `<select data-v="${o.id}:via" aria-label="Utskick via, objekt ${esc(o.nr)}"><option${v === 'post' ? ' selected' : ''}>post</option><option${v === 'e-post' ? ' selected' : ''}${har ? '' : ' disabled'}>e-post</option></select>${k.mail.length && k.brev.length ? `<br><small class="mut">${k.mail.length} mejl och ${k.brev.length} brev</small>` : ''}${k.mail.length ? `<button data-ml="${o.id}" style="margin-top:6px">Öppna mejl</button>` : ''}`;
 };
 const fa = (t, da, v, x = '') =>
   `<label class="fld">${t}<input ${da} value="${esc(v)}" autocomplete="off" ${x}></label>`;
+const konT = o => {
+  const k = konv(o);
+  if (k.epost.trim() && !konM(o)) return '<span class="red">Adressen ser inte ut som en e-postadress.</span>';
+  if (!konM(o)) return 'Utan e-post går allt till ägaren, och kontaktpersonen står bara i protokollet.';
+  const t = k.agm ? 'både kontaktpersonen och ägaren' : 'kontaktpersonen, inte till ägaren';
+  return viaA(o) === 'post'
+    ? `Aviseringen går med post till ägaren, eftersom Utskick via är post. Protokollet mejlas till ${t}.`
+    : `Avisering och protokoll går till ${t}.`;
+};
+const konF = o => {
+  const k = konv(o);
+  return k
+    ? `<div class="box"><div class="row sp"><h3>Kontaktperson</h3><button data-kd="${o.id}">Ta bort kontaktpersonen</button></div><div class="inf">${[
+        ['namn', 'Namn'],
+        ['titel', 'Titel, till exempel förvaltare'],
+        ['tel', 'Telefon', 'type="tel"'],
+        ['epost', 'E-post', 'type="email"'],
+      ]
+        .map(([f, t, x = '']) => fa(t, `id="kon-${f}" data-kf="${o.id}:${f}"`, k[f], x + ' maxlength="60"'))
+        .join('')}</div>
+<label class="chk"><input type="checkbox" id="kon-agm" data-kf="${o.id}:agm"${k.agm ? ' checked' : ''}>Skicka även till ägaren</label><p class="mut" id="kon-t">${konT(o)}</p></div>`
+    : '';
+};
 const agF = o => {
   const g = agv(o),
     f = (k, t, x) => fa(t, `id="g-${k}" data-g="${o.id}:${k}"`, g[k], x);
@@ -251,8 +286,8 @@ ${g.fler
         .map(([k, t]) => fa(t, `id="x-${i}-${k}" data-x="${o.id}:${i}:${k}"`, x[k]))
         .join('')}</div></div>`,
   )
-  .join('')}
-<div class="row" style="margin-top:14px"><button class="pri" data-ag="${o.id}">Klar</button><button data-xn="${o.id}">Lägg till ytterligare adress</button></div></td></tr>`;
+  .join('')}${konF(o)}
+<div class="row" style="margin-top:14px"><button class="pri" data-ag="${o.id}">Klar</button>${g.kon ? '' : `<button data-kn="${o.id}">Lägg till kontaktperson</button>`}<button data-xn="${o.id}">Lägg till ytterligare adress</button></div></td></tr>`;
 };
 const vAv = () => {
   if (!S.objs.length) return '<h2>Inga objekt att avisera</h2><p>Lägg först till ett objekt på kartan.</p>';
@@ -318,6 +353,7 @@ const avUpp = () => {
     const s = $('#ma-' + o.id);
     if (s && !s.contains(document.activeElement)) s.innerHTML = maC(o);
   }
+  if ($('#kon-t') && get(agO)) $('#kon-t').innerHTML = konT(get(agO));
   $('#avn').textContent = avN();
   $('#avp').innerHTML = avPh();
   const f = $('#forh');

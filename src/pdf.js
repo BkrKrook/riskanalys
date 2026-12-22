@@ -482,6 +482,20 @@ const protPdf = async () => {
     'Fastighetsägare',
     [ag.namn, ag.namn && ag.gata, ag.namn && (ag.pnr + ' ' + ag.ort).trim()].filter(Boolean).join('\n'),
   );
+  const kp = konv(o),
+    kr = kp ? [konN(o), kp.tel, kp.epost].filter(Boolean) : [];
+  if (kr.length) {
+    txt(d, 'Kontaktperson', 107, 62.5, { s: 7.5, c: GR });
+    kr.forEach((t, i) => {
+      let s = 9;
+      for (; s > 5; s -= 0.5) {
+        d.setFont('helvetica', 'normal');
+        d.setFontSize(s);
+        if (d.getTextWidth(t) <= 85) break;
+      }
+      txt(d, t, 107, 66.3 + i * 3.7, { s });
+    });
+  }
   cell(16, 75, 89, 15, 'Telefon och e-post', [agv(o).tel, agv(o).epost].filter(Boolean).join('\n'));
   cell(105, 75, 89, 15, 'Anledning till besiktning', PJ.anl || '');
   [

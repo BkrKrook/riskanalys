@@ -105,8 +105,10 @@ const protFel = () => {
   toast(k.replace(/<[^>]*>/g, '').replace('Kvar att fylla i:', 'Fyll i först:'));
   return true;
 };
+// Skickat via när bara kontaktpersonen får protokollet
+const VIAK = 'e-post till kontaktperson';
 const pmTill = o =>
-  mott(o)
+  mejlM(o)
     .map(m => String(m.epost || '').trim())
     .filter(mejl);
 const peT = o => {
@@ -116,7 +118,9 @@ const peT = o => {
     ? '<span class="red">Adressen ser inte ut som en e-postadress.</span>'
     : 'Sparas på fastighetskortet.' +
         (pmTill(o).length ? '' : ' Har ägaren ingen e-post? Välj Skapa protokoll för post.') +
-        (f.length ? ' Protokollet skickas även till ' + esc(f.join(', ')) + '.' : '');
+        (f.length
+          ? ` Protokollet skickas ${konBara(o) ? '' : 'även '}till ${esc(f.join(', '))}${konBara(o) ? ', inte till ägaren' : ''}.`
+          : '');
 };
 let pm = null;
 const pmBox = () => {
@@ -135,17 +139,18 @@ const pmKlar = t => {
   const p = pm;
   pm = null;
   if (S.id === p.s) {
-    parkSpara(p.fil, { oid: p.id, onr: get(p.id)?.nr || '', ph: p.ph, sk: p.d, via: 'e-post', till: p.till }).then(
-      ok => {
-        if (ok && tab === 'besikt') render();
-      },
-    );
+    parkSpara(p.fil, { oid: p.id, onr: get(p.id)?.nr || '', ph: p.ph, sk: p.d, via: p.via, till: p.till }).then(ok => {
+      if (ok && tab === 'besikt') render();
+    });
     const i = (((S.prot[p.id] ??= { fas: [], rooms: [] }).info ??= {})[p.ph] ??= {});
     tick('i' + p.ph, S.prot[p.id]);
     i.sk = p.d;
-    i.via = 'e-post';
+    i.via = p.via;
     save();
     render();
   }
-  toast(t + ` Skickat till ägaren är ifyllt med ${p.d}.${mem ? '' : ' Protokollet är sparat i appen.'}`);
+  toast(
+    t +
+      ` Skickat till ägaren är ifyllt med ${p.d}${p.via === VIAK ? ' och Skickat via med ' + VIAK : ''}.${mem ? '' : ' Protokollet är sparat i appen.'}`,
+  );
 };

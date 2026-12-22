@@ -145,6 +145,7 @@ const AGN = {
   ort: 'ort',
   tel: 'telefon',
   epost: 'e-post',
+  kon: 'kontaktperson',
 };
 const objOk = s =>
   s.v === 2 &&
@@ -186,7 +187,9 @@ const miData = () => {
   const o = get(mi.oid),
     { ut, n } = slaIhop(S.prot[o.id] || { fas: [], rooms: [] }, mi.s.prot),
     ag = Object.entries(mi.s.ag || {}).filter(
-      ([k, v]) => AGN[k] && typeof v === 'string' && v.trim() && !String(agv(o)[k] || '').trim(),
+      ([k, v]) =>
+        AGN[k] &&
+        (k === 'kon' ? v && !agv(o).kon : typeof v === 'string' && v.trim() && !String(agv(o)[k] || '').trim()),
     ),
     rb = (mi.s.rumsb || []).filter(e => e?.s && e.b && !RUM.some(x => x[0] === e.s) && !rumsb().some(x => x.s === e.s));
   return { o, ut, n, ag, rb };
