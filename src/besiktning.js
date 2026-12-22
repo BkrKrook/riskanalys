@@ -125,14 +125,19 @@ const peT = o => {
 let pm = null;
 const pmBox = () => {
   if (!pm || pm.s !== S.id || pm.id !== po || pm.ph !== phase) return '';
-  const dela = !!navigator.canShare?.({ files: [pm.fil] }),
+  // Outlook i Windows tar bara emot filen när man delar, inte ämne och text. Där räknas delningen också som klar direkt när rutan öppnas
+  const dela = !paWin() && !!navigator.canShare?.({ files: [pm.fil] }),
     st = dela
       ? [
           'Tryck på Dela och välj Mail. Adressen kopieras samtidigt.',
           'Klistra in adressen i fältet Till.',
           'Skicka mejlet.',
         ]
-      : ['Tryck på Spara PDF och öppna mejl.', 'Bifoga filen ' + pm.fil.name + ' i mejlet.', 'Skicka mejlet.'];
+      : [
+          'Tryck på Spara PDF och öppna mejl.',
+          'Bifoga filen ' + pm.fil.name + ' i mejlet. Den ligger bland dina hämtade filer.',
+          'Skicka mejlet.',
+        ];
   return `<div class="box" id="pm"><h3>Protokollet är klart att skicka</h3><p style="margin:6px 0">Till: <b>${esc(pm.till.join(', '))}</b></p><ol style="margin:6px 0 12px;padding-left:22px">${st.map(x => `<li>${esc(x)}</li>`).join('')}</ol><div class="row">${dela ? '<button class="pri" data-a="pmdela">Dela</button>' : '<button class="pri" data-a="pmfil">Spara PDF och öppna mejl</button>'}<button data-a="pmx">Avbryt</button></div></div>`;
 };
 const pmKlar = t => {

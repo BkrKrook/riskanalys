@@ -590,7 +590,7 @@ const A = {
         via,
         till,
         fil: new File([pdf.output('blob')], name, { type: 'application/pdf' }),
-        amne: `Protokoll från ${n}, ${o.adr || o.fast}`,
+        amne: `Protokoll ${tfNamn(phase).toLowerCase()} ${[o.fast, o.adr].filter(Boolean).join(', ')} (${refN(o)})`,
         text: `Hej!\n\nHär kommer protokollet från ${n} av ${[o.adr, o.fast && 'fastighet ' + o.fast].filter(Boolean).join(', ')}. Protokollet finns i den bifogade PDF-filen.${s.ul ? `\n\nHar du frågor om besiktningen? Kontakta uppdragsledare ${s.ul}${s.epost || s.tel ? ' via ' + ulK(s) : ''}.` : ''}`,
       };
       $('#toast').hidden = true;

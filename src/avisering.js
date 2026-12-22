@@ -439,6 +439,7 @@ const kopiera = async t => {
     return ok;
   }
 };
+const paWin = () => /Win/.test(navigator.platform);
 const mailto = (till, amne, text) => {
   const e = encodeURIComponent;
   return (
@@ -462,7 +463,7 @@ const oppnaMejl = async id => {
     till = mail.map(m => m.epost),
     am = brevR(o, phase) + ' (' + refN(o) + ')',
     hel = mailto(till, am, t),
-    lang = /Win/.test(navigator.platform) && hel.length > 1950;
+    lang = paWin() && hel.length > 1950;
   if (lang && !(await kopiera(t))) {
     toast('Brevtexten kunde inte kopieras. Skapa ett brev i stället genom att välja post.');
     return;

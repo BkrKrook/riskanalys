@@ -265,6 +265,34 @@ test('kontaktperson: läggs till, ändras och tas bort under Avisering, och föl
   assert.deepEqual(p.fel, []);
 });
 
+test('protokollmejl: i Windows öppnas ett mejl med mottagare, ämne och text, på iPad delas filen', async () => {
+  for (const [platform, dela] of [
+    ['Win32', false],
+    ['MacIntel', true],
+  ]) {
+    const p = await nyttProjekt();
+    await p.T(MED_KONTAKT);
+    await p.evaluate(platform => {
+      window.lankar = [];
+      window.delat = [];
+      Object.defineProperty(navigator, 'platform', { value: platform });
+      navigator.canShare = () => true;
+      navigator.share = async x => void delat.push(x.title);
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.href.startsWith('mailto:')) lankar.push(decodeURIComponent(this.href));
+      };
+    }, platform);
+    await p.T(`(async()=>{for(const[k]of INF)inf()[k]||='1';tab='besikt';render();await A.protmail()})()`);
+    await p.click('#pm .pri', { clickCount: 3 });
+    await p.waitForSelector('#pm', { state: 'detached' });
+    const [lankar, delat] = await p.evaluate(() => [window.lankar, window.delat]);
+    const amne = 'Protokoll förbesiktning Eken 1, Gatan 1 (100-1)';
+    assert.deepEqual(delat, dela ? [amne] : []);
+    assert.equal(lankar.length, dela ? 0 : 1); // ett mejl, även vid trippelklick
+    if (!dela) assert.ok(lankar[0].startsWith(`mailto:eva@mejl.se?subject=${amne}&body=Hej!`), lankar[0]);
+  }
+});
+
 test('Word-rapporten tål dolda styrtecken från inklistrad text', async () => {
   const p = await nyttProjekt();
   await p.T(`rap().txt.va='Rad\\u000b ett\\u0002'`);

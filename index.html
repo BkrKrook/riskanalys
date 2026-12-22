@@ -1615,7 +1615,7 @@ let nosave = false,
 /* osparat: ändrat efter senaste projektfil (sparad) och senaste kopian av alla projekt (kopiaT) */
 const osaker = s => !!s.andr && s.andr > [s.sparad || '', kopiaT].sort().at(-1);
 /* version: samma text står i version.txt. Ändras vid varje publicering så att appen kan se att en nyare version finns */
-const VER = '2026-12-22b';
+const VER = '2026-12-22c';
 $('#info').textContent += ' Version ' + VER + '.';
 const INFO = $('#info').textContent,
   info = t => {
@@ -2900,6 +2900,7 @@ const kopiera = async t => {
     return ok;
   }
 };
+const paWin = () => /Win/.test(navigator.platform);
 const mailto = (till, amne, text) => {
   const e = encodeURIComponent;
   return (
@@ -2923,7 +2924,7 @@ const oppnaMejl = async id => {
     till = mail.map(m => m.epost),
     am = brevR(o, phase) + ' (' + refN(o) + ')',
     hel = mailto(till, am, t),
-    lang = /Win/.test(navigator.platform) && hel.length > 1950;
+    lang = paWin() && hel.length > 1950;
   if (lang && !(await kopiera(t))) {
     toast('Brevtexten kunde inte kopieras. Skapa ett brev i stället genom att välja post.');
     return;
@@ -3457,14 +3458,19 @@ const peT = o => {
 let pm = null;
 const pmBox = () => {
   if (!pm || pm.s !== S.id || pm.id !== po || pm.ph !== phase) return '';
-  const dela = !!navigator.canShare?.({ files: [pm.fil] }),
+  // Outlook i Windows tar bara emot filen när man delar, inte ämne och text. Där räknas delningen också som klar direkt när rutan öppnas
+  const dela = !paWin() && !!navigator.canShare?.({ files: [pm.fil] }),
     st = dela
       ? [
           'Tryck på Dela och välj Mail. Adressen kopieras samtidigt.',
           'Klistra in adressen i fältet Till.',
           'Skicka mejlet.',
         ]
-      : ['Tryck på Spara PDF och öppna mejl.', 'Bifoga filen ' + pm.fil.name + ' i mejlet.', 'Skicka mejlet.'];
+      : [
+          'Tryck på Spara PDF och öppna mejl.',
+          'Bifoga filen ' + pm.fil.name + ' i mejlet. Den ligger bland dina hämtade filer.',
+          'Skicka mejlet.',
+        ];
   return `<div class="box" id="pm"><h3>Protokollet är klart att skicka</h3><p style="margin:6px 0">Till: <b>${esc(pm.till.join(', '))}</b></p><ol style="margin:6px 0 12px;padding-left:22px">${st.map(x => `<li>${esc(x)}</li>`).join('')}</ol><div class="row">${dela ? '<button class="pri" data-a="pmdela">Dela</button>' : '<button class="pri" data-a="pmfil">Spara PDF och öppna mejl</button>'}<button data-a="pmx">Avbryt</button></div></div>`;
 };
 const pmKlar = t => {
@@ -6073,7 +6079,7 @@ const A = {
         via,
         till,
         fil: new File([pdf.output('blob')], name, { type: 'application/pdf' }),
-        amne: `Protokoll från ${n}, ${o.adr || o.fast}`,
+        amne: `Protokoll ${tfNamn(phase).toLowerCase()} ${[o.fast, o.adr].filter(Boolean).join(', ')} (${refN(o)})`,
         text: `Hej!\n\nHär kommer protokollet från ${n} av ${[o.adr, o.fast && 'fastighet ' + o.fast].filter(Boolean).join(', ')}. Protokollet finns i den bifogade PDF-filen.${s.ul ? `\n\nHar du frågor om besiktningen? Kontakta uppdragsledare ${s.ul}${s.epost || s.tel ? ' via ' + ulK(s) : ''}.` : ''}`,
       };
       $('#toast').hidden = true;
