@@ -143,6 +143,36 @@ test('lång anmärkning i ett rum trycks inte över raden under', async () => {
   assert.equal(await p.T('bilN()'), Math.max(...t.map(x => x.sida)) - 2);
 });
 
+test('mejlen slutar före hälsning och signatur, brevet har dem kvar', async () => {
+  const p = await nyttProjekt();
+  await p.T(`(()=>{window.lankar=[];HTMLAnchorElement.prototype.click=function(){lankar.push(this.href)};
+    S.avs={ul:'Ulla Ek',epost:'ulla@firma.se',tel:'010',man1:'Bo Ek'};
+    Object.assign(S.objs[0],{ag:{fn:'Eva',en:'Al',samma:true,gata:'',pnr:'111 11',ort:'Orten',tel:'',epost:'eva@mejl.se',fler:[]},
+      av:{0:{datum:'2027-01-20',start:'08:00',slut:'09:00',man:'1'}}})})()`);
+  const text = async brev => {
+    await p.T(
+      `(async()=>{lankar.length=0;S.brev=${JSON.stringify(brev ? { 0: brev } : {})};await oppnaMejl('io1')})()`,
+    );
+    return decodeURIComponent((await p.T('lankar[0]')).split('&body=')[1]);
+  };
+  const std = await text();
+  assert.match(std, /^Hej!\r\n\r\n/);
+  assert.match(std, /uppdragsledare Ulla Ek via [^\n]*\.$/);
+  assert.doesNotMatch(std, /hälsning|Videntes vibrations/);
+  const tid = 'Tid {datum} {start} {slut}.';
+  assert.equal(await text(tid + '\n\nVänliga hälsningar\nUlla\n\nVidentes'), 'Hej!\r\n\r\nTid 2027-01-20 08:00 09:00.');
+  assert.match(await text(tid + '\n\nSista raden.'), /Sista raden\.$/);
+  // brevet, som blir papperskopian
+  await p.T(`S.brev={};S.objs[0].av[0].via='post'`);
+  const brev = (await pdf(p, 'brevPdf([S.objs[0]])')).flatMap(x => x.rader).join(' ');
+  assert.match(brev, /Med vänlig hälsning Ulla Ek Videntes vibrations- och omgivningskontroll AB/);
+  // protokollmejlet
+  await p.T(`(async()=>{for(const[k]of INF)inf()[k]||='1';tab='besikt';render();await A.protmail()})()`);
+  const prot = await p.T('pm.text');
+  assert.match(prot, /uppdragsledare Ulla Ek via [^\n]*\.$/);
+  assert.doesNotMatch(prot, /hälsning|Videntes vibrations/);
+});
+
 test('Word-rapporten tål dolda styrtecken från inklistrad text', async () => {
   const p = await nyttProjekt();
   await p.T(`rap().txt.va='Rad\\u000b ett\\u0002'`);

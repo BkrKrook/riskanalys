@@ -92,6 +92,11 @@ const brevT = (o, k) => {
     .map(s => [s.replace(/\{([^{}]*)\}/g, (m, f) => v[f] ?? m).trim(), s.includes('{datum}')])
     .filter(s => s[0]);
 };
+// mejlet slutar före hälsningsfrasen, Outlook lägger till hälsning och signatur
+const utanH = l => {
+  const i = l.findIndex(x => /^(med )?vänliga? hälsning/i.test(x[0]));
+  return i < 0 ? l : l.slice(0, i);
+};
 const brevR = (o, k) => `${tfNamn(k)} ${o.fast}, ${o.adr}`,
   refN = o => [S.projekt.nr, o.nr].filter(Boolean).join('-');
 const avP = (k = phase) => {
@@ -294,7 +299,7 @@ const forhI = () => {
     ad = x => [x.namn, x.gata, [x.pnr, x.ort].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>');
   return `<div class="row sp" style="align-items:end"><label class="fld" style="flex:1 1 260px;max-width:460px">Förhandsgranska utskicket till<select id="forhs">${l.map(x => `<option value="${x.id}"${x === o ? ' selected' : ''}>${esc(x.nr)}, ${esc(agN(x) || x.adr || 'ägare saknas')}</option>`).join('')}</select></label><button data-a="forhx">Stäng</button></div>
 ${m.length ? `<p class="warn">Saknas: ${esc(m.join(', '))}.</p>` : ''}${felT(avi(o)) ? '<p class="warn">Sluttiden måste vara efter starttiden.</p>' : ''}
-<p class="mut" style="margin-top:8px">${k.mail.length ? `Mejl till ${esc(k.mail.map(x => x.epost).join(', '))}. Ämne: ${esc(brevR(o, phase) + ' (' + refN(o) + ')')}. Mejlet börjar med Hej! och har samma text som brevet.` : ''}${k.mail.length && k.brev.length ? '<br>' : ''}${k.brev.length ? `${k.brev.length > 1 ? k.brev.length + ' brev' : 'Brev'} med post. Datumet blir dagen du skapar brevet.` : ''}</p>
+<p class="mut" style="margin-top:8px">${k.mail.length ? `Mejl till ${esc(k.mail.map(x => x.epost).join(', '))}. Ämne: ${esc(brevR(o, phase) + ' (' + refN(o) + ')')}. Mejlet börjar med Hej! och har samma text som brevet, utan hälsning och signatur. Dem lägger Outlook till.` : ''}${k.mail.length && k.brev.length ? '<br>' : ''}${k.brev.length ? `${k.brev.length > 1 ? k.brev.length + ' brev' : 'Brev'} med post. Datumet blir dagen du skapar brevet.` : ''}</p>
 <div class="brevf"><div class="row sp" style="align-items:start"><div>${esc(refN(o))}<br>${today()}</div><div>${k.brev.length ? ad(k.brev[0]) : ''}</div></div><h3>${esc(brevR(o, phase))}</h3>${brevT(
     o,
     phase,
@@ -415,7 +420,7 @@ const oppnaMejl = async id => {
   const { mail } = kanal(o),
     t =
       'Hej!\n\n' +
-      brevT(o, phase)
+      utanH(brevT(o, phase))
         .map(x => x[0])
         .join('\n\n'),
     till = mail.map(m => m.epost),

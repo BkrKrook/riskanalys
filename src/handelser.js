@@ -589,7 +589,7 @@ const A = {
         till,
         fil: new File([pdf.output('blob')], name, { type: 'application/pdf' }),
         amne: `Protokoll från ${n}, ${o.adr || o.fast}`,
-        text: `Hej!\n\nHär kommer protokollet från ${n} av ${[o.adr, o.fast && 'fastighet ' + o.fast].filter(Boolean).join(', ')}. Protokollet finns i den bifogade PDF-filen.${s.ul ? `\n\nHar du frågor om besiktningen? Kontakta uppdragsledare ${s.ul}${s.epost || s.tel ? ' via ' + ulK(s) : ''}.` : ''}\n\nMed vänlig hälsning\n\n${s.ul ? s.ul + '\n' : ''}Videntes vibrations- och omgivningskontroll AB`,
+        text: `Hej!\n\nHär kommer protokollet från ${n} av ${[o.adr, o.fast && 'fastighet ' + o.fast].filter(Boolean).join(', ')}. Protokollet finns i den bifogade PDF-filen.${s.ul ? `\n\nHar du frågor om besiktningen? Kontakta uppdragsledare ${s.ul}${s.epost || s.tel ? ' via ' + ulK(s) : ''}.` : ''}`,
       };
       $('#toast').hidden = true;
     } catch (e) {
